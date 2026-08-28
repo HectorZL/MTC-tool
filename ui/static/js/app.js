@@ -265,7 +265,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     topic_url: bestMatch.topic_url,
                     comic_title: bestMatch.title,
                     origin_count: originCount,
-                    origin_source: "Discord"
+                    origin_source: "Discord",
+                    fetch_discord: true
                 })
             });
             const detailsData = await detailsResp.json();
@@ -273,6 +274,12 @@ document.addEventListener("DOMContentLoaded", () => {
             if (detailsData.success) {
                 currentComicData = detailsData;
                 currentComparison = detailsData.comparison;
+                
+                // Actualizar input de origen si se detectaron tomos en Discord
+                if (detailsData.comparison && detailsData.comparison.origin_count !== undefined && originCountInput) {
+                    originCountInput.value = detailsData.comparison.origin_count;
+                }
+
                 renderComicDetails(detailsData.post, detailsData.comparison);
                 showToast(`¡Cargados ${detailsData.comparison.crg_count} tomos de "${bestMatch.title}"!`, "success");
             } else {

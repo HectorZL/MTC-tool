@@ -1,5 +1,6 @@
 from typing import List, Dict, Set, Optional, Any
 from pydantic import BaseModel, Field
+from config.settings import settings
 from modules.emule.models import ED2KLink
 from utils.logger import logger
 
@@ -12,6 +13,7 @@ class ComparisonResult(BaseModel):
     is_up_to_date: bool = True
     badge_text: str = "Al día"
     badge_type: str = "success"  # success, warning, update_available
+    discord_post_info: Optional[Dict[str, Any]] = None
     new_links: List[ED2KLink] = Field(default_factory=list)
     existing_links: List[ED2KLink] = Field(default_factory=list)
     all_crg_links: List[ED2KLink] = Field(default_factory=list)
@@ -27,7 +29,8 @@ class ComicComparator:
         crg_raw_links: List[str],
         origin_raw_links: Optional[List[str]] = None,
         origin_count_override: Optional[int] = None,
-        origin_source: str = "Discord"
+        origin_source: str = "Discord",
+        discord_info: Optional[Dict[str, Any]] = None
     ) -> ComparisonResult:
         # Parsear todos los enlaces de CRG
         crg_links: List[ED2KLink] = [ED2KLink.parse(l) for l in crg_raw_links if l.strip()]
@@ -47,7 +50,7 @@ class ComicComparator:
         origin_links_raw = origin_raw_links or []
         origin_hashes = {ED2KLink.parse(l).file_hash for l in origin_links_raw if l.strip()}
 
-        # Si se pasa un origin_count_override (por ejemplo, si Discord reporta 12 números)
+        # Si se pasa un origin_count_override (por ejemplo, si Discord reporta 3 números)
         if origin_count_override is not None:
             origin_count = origin_count_override
         else:
@@ -91,9 +94,45 @@ class ComicComparator:
             is_up_to_date=is_up_to_date,
             badge_text=badge_text,
             badge_type=badge_type,
+            discord_post_info=discord_info,
             new_links=new_links,
             existing_links=existing_links,
             all_crg_links=unique_crg
         )
+
+    @classmethod
+    def compare_with_discord(
+        cls,
+        comic_title: str,
+        crg_raw_links: List[str],
+        discord_search_result: Any
+    ) -> ComparisonResult:
+        """
+        Compara directamente usando el resultado del scraper de Discord.
+        """
+        origin_count = 0
+        discord_info = None
+
+        if discord_search_result:
+            if hasattr(discord_search_result, "issue_info") and discord_search_result.issue_info:
+                origin_count = discord_search_result.issue_info.total_count
+            
+            best_msg = getattr(discord_search_result, "best_message", None)
+            discord_info = {
+                "server_name": getattr(discord_search_result, "server_name", "Marvel Todo Comics"),
+                "channel": getattr(best_msg, "channel_name", None) if best_msg else None,
+                "author": getattr(best_msg, "author", None) if best_msg else None,
+                "snippet": getattr(best_msg, "content", "")[:200] if best_msg else "",
+                "tomos_detectados": origin_count
+            }
+
+        return cls.compare(
+            comic_title=comic_title,
+            crg_raw_links=crg_raw_links,
+            origin_count_override=origin_count,
+            origin_source=f"Discord ({settings.DISCORD_SERVER_NAME})",
+            discord_info=discord_info
+        )
+
 
 comparator = ComicComparator()

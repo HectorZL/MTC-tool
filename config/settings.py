@@ -25,6 +25,16 @@ class Settings:
     CRG_USERNAME: str = os.getenv("CRG_USERNAME", "").strip()
     CRG_PASSWORD: str = os.getenv("CRG_PASSWORD", "").strip()
     
+    # Credenciales y Configuración Discord
+    DISCORD_EMAIL: str = os.getenv("DISCORD_EMAIL", "").strip()
+    DISCORD_PASSWORD: str = os.getenv("DISCORD_PASSWORD", "").strip()
+    DISCORD_SERVER_NAME: str = os.getenv("DISCORD_SERVER_NAME", "TODO COMICS 🍃").strip()
+    DISCORD_SERVER_ID: str = os.getenv("DISCORD_SERVER_ID", "977358920702119997").strip()
+    DISCORD_CHANNEL_ID: str = os.getenv("DISCORD_CHANNEL_ID", "").strip()
+    DISCORD_SESSION_FILE: Path = STORAGE_DIR / "discord_session.json"
+    DISCORD_LOGIN_URL: str = "https://discord.com/login"
+    DISCORD_APP_URL: str = "https://discord.com/app"
+    
     # URLs de La Mansión del CRG
     BASE_URL: str = "http://lamansion-crg.net"
     FORUM_URL: str = "http://lamansion-crg.net/forum"

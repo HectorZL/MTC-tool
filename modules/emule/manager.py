@@ -477,4 +477,16 @@ class EMuleManager:
             "total_completed": len(completed_items)
         }
 
+    def create_collection_file(self, links: List[str], collection_name: str = "descarga") -> Path:
+        """
+        Crea un archivo .emulecollection con los enlaces proporcionados.
+        """
+        clean_name = "".join(c for c in collection_name if c.isalnum() or c in (" ", "_", "-")).strip() or "descarga"
+        file_path = settings.STORAGE_DIR / f"{clean_name}.emulecollection"
+        with open(file_path, "w", encoding="utf-8") as f:
+            for l in links:
+                if l.strip():
+                    f.write(f"{l.strip()}\n")
+        return file_path
+
 emule_manager = EMuleManager()

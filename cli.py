@@ -10,6 +10,8 @@ from config.settings import settings
 from core.browser import BrowserManager
 from core.session import SessionManager
 from modules.crg.scraper import CRGScraper
+from modules.discord.session import DiscordSessionManager
+from modules.discord.scraper import DiscordScraper
 from modules.comparator.comparator import comparator
 from modules.emule.manager import emule_manager
 from modules.emule.installer import emule_installer
@@ -30,8 +32,70 @@ def handle_login(args):
         else:
             console.print("[bold red]No se pudo iniciar sesión. Verifica tus credenciales.[/bold red]")
 
+def handle_discord_login(args):
+    """Maneja el inicio de sesión en Discord Web y guarda la sesión persistente."""
+    # 1. Si ya existe archivo de sesión guardado, comprobar validez primero
+    if DiscordSessionManager.is_session_saved():
+        console.print("[bold cyan]Comprobando sesión previa de Discord...[/bold cyan]")
+        with BrowserManager(headless=True) as browser_mgr:
+            if DiscordSessionManager.ensure_authenticated(browser_mgr):
+                console.print("[bold green]¡Ya tienes una sesión activa y válida en Discord![/bold green]")
+                return
+
+    # 2. Obtener credenciales desde argumentos, .env o por terminal ANTES de abrir el navegador
+    email = args.email or settings.DISCORD_EMAIL
+    if not email:
+        email = input("Correo de Discord: ").strip()
+
+    password = args.password or settings.DISCORD_PASSWORD
+    if not password:
+        password = getpass.getpass("Contraseña de Discord: ").strip()
+
+    if not email or not password:
+        console.print("[bold red]El correo y la contraseña de Discord no pueden estar vacíos.[/bold red]")
+        return
+
+    # 3. Abrir navegador interactivo y navegar inmediatamente a Discord Login
+    console.print(f"[bold cyan]Abriendo navegador para iniciar sesión como {email}...[/bold cyan]")
+    with BrowserManager(headless=args.headless) as browser_mgr:
+        success = DiscordSessionManager.login(browser_mgr, email=email, password=password)
+        if success:
+            console.print("[bold green]¡Inicio de sesión en Discord exitoso y guardado en disco![/bold green]")
+        else:
+            console.print("[bold red]No se pudo completar el login en Discord. Revisa la ventana del navegador.[/bold red]")
+
+
+def handle_discord_search(args):
+    """Busca un cómic directamente en el servidor de Discord Marvel Todo Comics."""
+    query = " ".join(args.query).strip()
+    if not query:
+        console.print("[bold red]Debes ingresar un término de búsqueda.[/bold red]")
+        return
+
+    with DiscordScraper() as scraper:
+        res = scraper.search_comic_in_server(query, server_name=args.server)
+        if args.json:
+            print(json.dumps(res.model_dump(), indent=2, ensure_ascii=False))
+            return
+
+        if not res.found or not res.best_message:
+            console.print(Panel(f"No se encontraron mensajes para '[yellow]{query}[/yellow]' en '{res.server_name}'", title="Búsqueda Discord", style="red"))
+            return
+
+        console.print(Panel(
+            f"[bold cyan]Servidor:[/bold cyan] {res.server_name}\n"
+            f"[bold]Canal:[/bold] {res.best_message.channel_name or 'General'}\n"
+            f"[bold]Autor:[/bold] {res.best_message.author or '-'}\n"
+            f"[bold green]Tomos/Issues Detectados:[/bold green] [bold yellow]{res.issue_info.total_count}[/bold yellow] tomos\n"
+            f"[bold]Números encontrados:[/bold] {res.issue_info.issues_found or '-'}\n"
+            f"[bold]Relevancia:[/bold] {res.best_message.match_score:.1f}%\n\n"
+            f"[bold]Snippet del Post:[/bold]\n{res.best_message.content[:300]}...",
+            title="Post Encontrado en Discord (Marvel Todo Comics)",
+            border_style="cyan"
+        ))
+
 def handle_search(args):
-    """Maneja la búsqueda de cómics."""
+    """Maneja la búsqueda de cómics en CRG."""
     query = " ".join(args.query).strip()
     if not query:
         console.print("[bold red]Debes ingresar un término de búsqueda.[/bold red]")
@@ -113,9 +177,22 @@ def handle_details(args):
                 console.print(f"  • [blue]{elink}[/blue]")
 
 def handle_compare(args):
-    """Compara el estado de un cómic entre origen (ej. Discord) y CRG."""
+    """Compara el estado de un cómic entre origen (Discord Marvel Todo Comics) y CRG."""
     query = " ".join(args.query).strip()
     origin_count = args.origin_count
+    discord_result = None
+
+    # Si se pide consultar Discord o no se especificó un conteo manual
+    if args.use_discord or (origin_count is None and (settings.DISCORD_EMAIL or settings.DISCORD_SESSION_FILE.exists())):
+        console.print(f"[bold cyan]Consultando post en Discord ({settings.DISCORD_SERVER_NAME})...[/bold cyan]")
+        try:
+            with DiscordScraper() as d_scraper:
+                discord_result = d_scraper.search_comic_in_server(query)
+                if discord_result.found and discord_result.issue_info.total_count > 0:
+                    origin_count = discord_result.issue_info.total_count
+                    console.print(f"[green]Discord reporta {origin_count} tomos para '{query}'.[/green]")
+        except Exception as e:
+            logger.debug(f"Nota consultando Discord: {e}")
 
     with CRGScraper() as scraper:
         link = scraper.get_best_match_link(query)
@@ -128,20 +205,31 @@ def handle_compare(args):
             console.print(f"[bold red]No se pudieron obtener los detalles de {link}[/bold red]")
             return
 
-        res = comparator.compare(
-            comic_title=details.title,
-            crg_raw_links=details.elinks,
-            origin_count_override=origin_count,
-            origin_source=args.source
-        )
+        if discord_result and discord_result.found:
+            res = comparator.compare_with_discord(
+                comic_title=details.title,
+                crg_raw_links=details.elinks,
+                discord_search_result=discord_result
+            )
+        else:
+            res = comparator.compare(
+                comic_title=details.title,
+                crg_raw_links=details.elinks,
+                origin_count_override=origin_count if origin_count is not None else 0,
+                origin_source=args.source
+            )
+
+        discord_extra = ""
+        if res.discord_post_info:
+            discord_extra = f"\n[bold]Post Discord:[/bold] {res.discord_post_info.get('snippet', '')[:100]}..."
 
         console.print(Panel(
             f"[bold cyan]{res.comic_title}[/bold cyan]\n"
             f"[bold]Origen ({res.origin_source}):[/bold] {res.origin_count} tomos\n"
-            f"[bold]CRG Total:[/bold] {res.crg_count} tomos\n"
+            f"[bold]CRG Total Fresco:[/bold] {res.crg_count} tomos\n"
             f"[bold]Tomos nuevos disponibles:[/bold] [bold green]+{res.diff_count}[/bold green]\n"
-            f"[bold]Estado:[/bold] {res.badge_text}",
-            title="Comparador de Cómics (Boceto MTC-P)",
+            f"[bold]Estado Comparador:[/bold] [bold yellow]{res.badge_text}[/bold yellow]{discord_extra}",
+            title="Comparador MTC-P (Discord vs CRG)",
             border_style="yellow"
         ))
 
@@ -176,7 +264,7 @@ def handle_emule_daemon(args):
         console.print("[bold red]No se pudo iniciar el daemon.[/bold red]")
 
 def handle_ui(args):
-    """Inicia la interfaz gráfica de usuario nativa PyQt6."""
+    """Inicia la interfaz gráfica de usuario nativa PyQt6 o Web."""
     if hasattr(args, "web") and args.web:
         from ui.app import main as run_web
         run_web()
@@ -186,22 +274,35 @@ def handle_ui(args):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="MTC-P | Automatización y Scraper Silencioso para Comic Release Group (CRG)"
+        description="MTC-P | Gestor Automático de Cómics, Comparador Discord vs CRG & eMule Engine"
     )
     subparsers = parser.add_subparsers(dest="command", help="Comandos disponibles")
 
-    # Comando: search
+    # Comando: search (CRG)
     search_parser = subparsers.add_parser("search", help="Buscar un cómic en el foro de CRG")
     search_parser.add_argument("query", nargs="+", help="Nombre o título del cómic a buscar")
     search_parser.add_argument("-l", "--limit", type=int, default=10, help="Límite de resultados (default: 10)")
     search_parser.add_argument("--link-only", action="store_true", help="Devolver únicamente el enlace del post principal")
     search_parser.add_argument("--json", action="store_true", help="Salida en formato JSON estructurado")
 
+    # Comando: discord-search
+    dsearch_parser = subparsers.add_parser("discord-search", help="Buscar post de cómic en servidor de Discord")
+    dsearch_parser.add_argument("query", nargs="+", help="Nombre del cómic a buscar en Discord")
+    dsearch_parser.add_argument("-s", "--server", default=settings.DISCORD_SERVER_NAME, help="Nombre del servidor de Discord")
+    dsearch_parser.add_argument("--json", action="store_true", help="Salida en formato JSON estructurado")
+
+    # Comando: discord-login
+    dlogin_parser = subparsers.add_parser("discord-login", help="Iniciar sesión y guardar la sesión persistente de Discord")
+    dlogin_parser.add_argument("-e", "--email", help="Correo de Discord")
+    dlogin_parser.add_argument("-p", "--password", help="Contraseña de Discord")
+    dlogin_parser.add_argument("--headless", action="store_true", help="Ejecutar en modo headless")
+
     # Comando: compare
     compare_parser = subparsers.add_parser("compare", help="Comparar estado de tomos (Discord vs CRG)")
     compare_parser.add_argument("query", nargs="+", help="Nombre del cómic a comparar")
-    compare_parser.add_argument("-o", "--origin-count", type=int, default=12, help="Conteo en origen (default: 12)")
+    compare_parser.add_argument("-o", "--origin-count", type=int, default=None, help="Conteo manual en origen")
     compare_parser.add_argument("-s", "--source", default="Discord", help="Nombre de la fuente de origen")
+    compare_parser.add_argument("--use-discord", action="store_true", help="Consultar automáticamente el post en Discord")
     compare_parser.add_argument("--auto-download", action="store_true", help="Descargar automáticamente los tomos nuevos a eMule")
 
     # Comando: emule-setup
@@ -211,8 +312,8 @@ def main():
     # Comando: emule-daemon
     subparsers.add_parser("emule-daemon", help="Iniciar daemon de eMule en segundo plano")
 
-    # Comando: login
-    login_parser = subparsers.add_parser("login", help="Iniciar sesión y guardar la sesión persistente")
+    # Comando: login (CRG)
+    login_parser = subparsers.add_parser("login", help="Iniciar sesión y guardar la sesión persistente de CRG")
     login_parser.add_argument("-u", "--user", help="Usuario de CRG")
     login_parser.add_argument("-p", "--password", help="Contraseña de CRG")
 
@@ -224,11 +325,16 @@ def main():
     # Comando: ui
     ui_parser = subparsers.add_parser("ui", help="Lanzar la interfaz gráfica de usuario de escritorio")
     ui_parser.add_argument("--browser", action="store_true", help="Abrir directamente en el navegador")
+    ui_parser.add_argument("--web", action="store_true", help="Lanzar servidor web FastAPI")
 
     args = parser.parse_args()
 
     if args.command == "search":
         handle_search(args)
+    elif args.command == "discord-search":
+        handle_discord_search(args)
+    elif args.command == "discord-login":
+        handle_discord_login(args)
     elif args.command == "compare":
         handle_compare(args)
     elif args.command == "emule-setup":
@@ -246,3 +352,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

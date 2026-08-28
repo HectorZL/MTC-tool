@@ -193,7 +193,8 @@ class EMuleInstaller:
             "SafeServerConnect": "1",
             "SmartIdCheck": "1",
             "DeadServerRetry": "1",
-            "FilterBadIPs": "1"
+            "FilterBadIPs": "1",
+            "WSPort": "4711"
         }
 
         # Actualizar líneas existentes o escribir nuevas

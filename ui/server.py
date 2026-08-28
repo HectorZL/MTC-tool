@@ -10,6 +10,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from modules.crg.scraper import CRGScraper
+from modules.discord.scraper import DiscordScraper
 from modules.emule.manager import emule_manager
 from modules.comparator.comparator import comparator, ComparisonResult
 from core.storage import storage_manager, TrackedComic
@@ -35,11 +36,16 @@ class SearchRequest(BaseModel):
     query: str
     limit: int = 10
 
+class DiscordSearchRequest(BaseModel):
+    query: str
+    server_name: Optional[str] = None
+
 class DetailsRequest(BaseModel):
     topic_url: str
     comic_title: Optional[str] = None
     origin_count: Optional[int] = None
     origin_source: Optional[str] = "Discord"
+    fetch_discord: bool = False
 
 class DownloadRequest(BaseModel):
     links: List[str]
@@ -59,6 +65,22 @@ class TrackRequest(BaseModel):
 @app.get("/", response_class=HTMLResponse)
 async def serve_index(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
+
+@app.post("/api/discord/search")
+def api_discord_search(req: DiscordSearchRequest):
+    """Busca un cómic en el servidor de Discord Marvel Todo Comics y extrae el conteo de tomos."""
+    query = req.query.strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="La consulta no puede estar vacía.")
+
+    logger.info(f"UI Discord Search Request: '{query}'")
+    try:
+        with DiscordScraper() as scraper:
+            result = scraper.search_comic_in_server(query, server_name=req.server_name)
+        return {"success": True, "result": result.model_dump()}
+    except Exception as e:
+        logger.error(f"Error en búsqueda Discord: {e}")
+        return JSONResponse(status_code=500, content={"success": False, "error": str(e)})
 
 @app.post("/api/search")
 def api_search(req: SearchRequest):
@@ -91,18 +113,38 @@ def api_details(req: DetailsRequest):
         if not post_details:
             return JSONResponse(status_code=404, content={"success": False, "error": "No se pudo extraer el post."})
 
-        # Si el usuario o Discord reporta un conteo previo (ejemplo 12 para Absolute Wonder Woman)
         origin_count = req.origin_count
+        discord_info = None
+
+        # Si se solicita consultar Discord o no hay conteo
+        if req.fetch_discord and origin_count is None:
+            try:
+                comic_title_search = req.comic_title or post_details.title
+                with DiscordScraper() as d_scraper:
+                    d_result = d_scraper.search_comic_in_server(comic_title_search)
+                    if d_result.found and d_result.issue_info.total_count > 0:
+                        origin_count = d_result.issue_info.total_count
+                        best_msg = d_result.best_message
+                        discord_info = {
+                            "server_name": d_result.server_name,
+                            "channel": best_msg.channel_name if best_msg else None,
+                            "author": best_msg.author if best_msg else None,
+                            "snippet": best_msg.content[:200] if best_msg else "",
+                            "tomos_detectados": origin_count
+                        }
+            except Exception as ex:
+                logger.debug(f"Nota extrayendo de Discord: {ex}")
+
         if origin_count is None:
-            total = len(post_details.elinks)
-            origin_count = max(1, total - 3) if total > 3 else total
+            origin_count = 0
 
         # Realizar comparación
         comp_result = comparator.compare(
             comic_title=req.comic_title or post_details.title,
             crg_raw_links=post_details.elinks,
             origin_count_override=origin_count,
-            origin_source=req.origin_source or "Discord"
+            origin_source=req.origin_source or "Discord",
+            discord_info=discord_info
         )
 
         return {
