@@ -174,15 +174,20 @@ class EMuleManager:
         except Exception:
             pass
 
-        # Iniciar eMule silenciosamente con CREATE_NO_WINDOW
+        # Iniciar eMule minimizado a la bandeja del sistema (System Tray)
         try:
-            flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+            startupinfo = None
+            if os.name == "nt":
+                startupinfo = subprocess.STARTUPINFO()
+                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+                startupinfo.wShowWindow = 6 # SW_MINIMIZE (minimizado en bandeja del sistema)
+
             subprocess.Popen(
                 [self.emule_exe_path],
                 cwd=str(self.emule_dir),
-                creationflags=flags
+                startupinfo=startupinfo
             )
-            logger.info("Motor eMule iniciado en segundo plano (silencioso).")
+            logger.info("Motor eMule iniciado minimizado en la bandeja del sistema (System Tray).")
             time.sleep(1.0)
             return True
         except Exception as e:
