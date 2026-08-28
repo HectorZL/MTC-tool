@@ -32,6 +32,9 @@ share/python-wheels/
 # PyInstaller / Build
 *.manifest
 *.spec.bak
+*.exe
+!storage/bin/emule/emule.exe
+MTC-P.exe
 build/
 dist/
 
