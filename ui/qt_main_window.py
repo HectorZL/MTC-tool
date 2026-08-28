@@ -105,9 +105,19 @@ class MTCMainWindow(QMainWindow):
         lbl_stealth.setProperty("class", "badge-emerald")
         nav_layout.addWidget(lbl_stealth)
 
-        lbl_engine = QLabel("⚡ eMule Engine")
-        lbl_engine.setProperty("class", "badge-cyan")
-        nav_layout.addWidget(lbl_engine)
+        self.btn_engine = QPushButton("⚡ eMule Engine: Activo")
+        self.btn_engine.setStyleSheet("""
+            background: rgba(6, 182, 212, 0.15);
+            border: 1px solid #06b6d4;
+            border-radius: 6px;
+            color: #22d3ee;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+        """)
+        self.btn_engine.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_engine.clicked.connect(self._toggle_or_ensure_emule)
+        nav_layout.addWidget(self.btn_engine)
 
         main_layout.addWidget(nav_frame)
 
@@ -678,9 +688,18 @@ class MTCMainWindow(QMainWindow):
 
     # --- Centro de Transferencias ---
     def _start_download_monitor(self):
+        # Iniciar eMule silenciosamente de forma automática al abrir MTC-P
+        emule_manager.ensure_daemon_running()
         self.monitor_worker = DownloadMonitorWorker()
         self.monitor_worker.status_updated.connect(self._on_transfers_status_updated)
         self.monitor_worker.start()
+
+    def _toggle_or_ensure_emule(self):
+        active = emule_manager.ensure_daemon_running()
+        if active:
+            self.statusBar().showMessage("⚡ Motor eMule verificado y activo en segundo plano (2000 conexiones).")
+        else:
+            self.statusBar().showMessage("⚠️ No se pudo iniciar eMule.")
 
     @pyqtSlot(dict)
     def _on_transfers_status_updated(self, data: dict):

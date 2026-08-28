@@ -141,9 +141,10 @@ class CRGScraper:
 
     def get_post_details(self, topic_url: str) -> Optional[ComicPostDetails]:
         """
-        Navega a un tema específico y extrae sus detalles completos (elinks, imágenes, texto).
+        Navega a un tema específico y extrae sus detalles completos (elinks, imágenes, texto),
+        incluyendo todas las páginas de respuestas para capturar aportes frescos, tomos nuevos y resubidas.
         """
-        logger.info(f"Extrayendo contenido de: {topic_url}")
+        logger.info(f"Extrayendo contenido y enlaces frescos de: {topic_url}")
         if not SessionManager.ensure_authenticated(self.browser_mgr):
             return None
 
@@ -152,7 +153,41 @@ class CRGScraper:
             page.goto(topic_url, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
             BrowserManager.handle_disclaimers_and_popups(page)
             html_content = page.content()
-            return CRGParser.parse_post_details(html_content, topic_url)
+            post_details = CRGParser.parse_post_details(html_content, topic_url)
+
+            # Buscar si el hilo tiene más páginas (&st=20, &st=40, etc.)
+            pagination_links = []
+            page_elements = page.locator("a[href*='showtopic='][href*='st=']").all()
+            for p_elem in page_elements:
+                try:
+                    href = p_elem.get_attribute("href")
+                    if href and href not in pagination_links and href != topic_url:
+                        pagination_links.append(href)
+                except Exception:
+                    pass
+
+            # Si hay páginas secundarias con aportes recientes, raspar las páginas adicionales (hasta 4 páginas extra)
+            if pagination_links and post_details:
+                logger.info(f"Hilo multi-página detectado ({len(pagination_links)} páginas adicionales). Escaneando aportes recientes...")
+                for extra_page_url in pagination_links[:4]:
+                    try:
+                        clean_extra_url = CRGParser.clean_topic_url(extra_page_url)
+                        page.goto(clean_extra_url, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
+                        extra_html = page.content()
+                        extra_details = CRGParser.parse_post_details(extra_html, clean_extra_url)
+                        if extra_details:
+                            # Añadir nuevos elinks no duplicados
+                            for elink in extra_details.elinks:
+                                if elink not in post_details.elinks:
+                                    post_details.elinks.append(elink)
+                            for ext in extra_details.external_links:
+                                if ext not in post_details.external_links:
+                                    post_details.external_links.append(ext)
+                    except Exception as e:
+                        logger.debug(f"Error escaneando página adicional {extra_page_url}: {e}")
+
+            logger.info(f"Extracción finalizada: {len(post_details.elinks if post_details else [])} enlaces eD2K obtenidos.")
+            return post_details
         except Exception as e:
             logger.error(f"Error extrayendo detalles del post: {e}")
             return None

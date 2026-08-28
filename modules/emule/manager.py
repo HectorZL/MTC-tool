@@ -331,8 +331,12 @@ class EMuleManager:
 
                     if progress >= 99.9:
                         status = "Ensamblando"
-                    elif downloaded > 0:
-                        status = "Descargando"
+                    elif speed_bps > 100:
+                        status = f"Descargando ({round(progress, 1)}%)"
+                    elif downloaded > 0 and sources > 0:
+                        status = f"En espera de turno ({sources} ftes)"
+                    elif sources > 0:
+                        status = f"En cola ({sources} ftes)"
                     else:
                         status = "Buscando fuentes"
 
