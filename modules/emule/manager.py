@@ -11,18 +11,130 @@ from config.settings import settings
 from modules.emule.installer import emule_installer
 from utils.logger import logger
 
-def get_real_file_size_on_disk(file_path: Path) -> int:
-    """Obtiene el tamaño real de bytes descargados en disco para archivos dispersos (.part) en Windows."""
-    if os.name != "nt" or not file_path.exists():
-        return file_path.stat().st_size if file_path.exists() else 0
+def parse_part_met_exact(met_path: Path) -> Optional[Dict[str, Any]]:
+    """
+    Parsea la estructura binaria oficial de eMule (.part.met) para obtener
+    con 100% de precisión matemática:
+    - Bytes completados reales (Tamaño Total - Suma de Gaps)
+    - Tamaño total del archivo
+    - Progreso exacto
+    - Nombre del archivo
+    - Fuentes conectadas
+    """
+    if not met_path.exists():
+        return None
+
     try:
-        high = ctypes.c_ulong()
-        low = ctypes.windll.kernel32.GetCompressedFileSizeW(str(file_path.resolve()), ctypes.byref(high))
-        if low == 0xFFFFFFFF and ctypes.GetLastError() != 0:
-            return file_path.stat().st_size
-        return (high.value << 32) + low
-    except Exception:
-        return file_path.stat().st_size if file_path.exists() else 0
+        with open(met_path, "rb") as f:
+            data = f.read()
+
+        if len(data) < 25:
+            return None
+
+        offset = 0
+        header = data[offset]
+        offset += 1
+
+        if header not in (0xE0, 0x0E, 0x0F):
+            return None
+
+        # Timestamp + Hash
+        offset += 4 # uint32 timestamp
+        file_hash = data[offset:offset+16].hex().upper()
+        offset += 16
+
+        # Part count + Hashes
+        part_count = struct.unpack("<H", data[offset:offset+2])[0]
+        offset += 2 + part_count * 16
+
+        # Tag count
+        tag_count = struct.unpack("<I", data[offset:offset+4])[0]
+        offset += 4
+
+        file_name = ""
+        file_size = 0
+        sources_count = 0
+        gaps = []
+
+        for _ in range(tag_count):
+            if offset >= len(data):
+                break
+            tag_type = data[offset]
+            offset += 1
+
+            name_len = struct.unpack("<H", data[offset:offset+2])[0]
+            offset += 2
+            tag_name = data[offset:offset+name_len]
+            offset += name_len
+
+            val = None
+            if tag_type == 0x02: # String
+                slen = struct.unpack("<H", data[offset:offset+2])[0]
+                offset += 2
+                raw_str = data[offset:offset+slen]
+                try:
+                    val = raw_str.decode("utf-8")
+                except Exception:
+                    val = raw_str.decode("latin1", errors="ignore")
+                offset += slen
+            elif tag_type in (0x03, 0x01, 0x04):
+                if tag_type == 0x03:
+                    val = struct.unpack("<I", data[offset:offset+4])[0]
+                elif tag_type == 0x04:
+                    val = struct.unpack("<f", data[offset:offset+4])[0]
+                offset += 4
+            elif tag_type == 0x08: # uint64
+                val = struct.unpack("<Q", data[offset:offset+8])[0]
+                offset += 8
+            elif tag_type == 0x09: # uint8
+                val = data[offset]
+                offset += 1
+            elif tag_type == 0x0A: # uint16
+                val = struct.unpack("<H", data[offset:offset+2])[0]
+                offset += 2
+
+            if name_len == 1:
+                t_id = tag_name[0]
+                if t_id == 0x01: # FT_FILENAME
+                    file_name = str(val) if val else ""
+                elif t_id == 0x02: # FT_FILESIZE
+                    file_size = int(val) if val else 0
+                elif t_id in (0x15, 0x18, 0x19): # Sources
+                    if val and int(val) > sources_count:
+                        sources_count = int(val)
+            elif name_len >= 2:
+                if tag_name[0] == 9: # GAPSTART (\t<idx>)
+                    idx = tag_name[1:].decode("latin1", errors="ignore")
+                    gaps.append(("start", idx, val))
+                elif tag_name[0] == 10: # GAPEND (\n<idx>)
+                    idx = tag_name[1:].decode("latin1", errors="ignore")
+                    gaps.append(("end", idx, val))
+
+        # Calcular bytes descargados reales
+        gap_starts = {idx: v for (t, idx, v) in gaps if t == "start" and v is not None}
+        gap_ends = {idx: v for (t, idx, v) in gaps if t == "end" and v is not None}
+        
+        total_missing = 0
+        for idx, start_val in gap_starts.items():
+            if idx in gap_ends:
+                end_val = gap_ends[idx]
+                if end_val >= start_val:
+                    total_missing += (end_val - start_val)
+
+        completed_bytes = max(0, file_size - total_missing) if file_size > 0 else 0
+        progress_pct = round((completed_bytes / file_size) * 100, 1) if file_size > 0 else 0.0
+
+        return {
+            "file_hash": file_hash,
+            "filename": file_name,
+            "total_bytes": file_size,
+            "completed_bytes": completed_bytes,
+            "progress": progress_pct,
+            "sources": sources_count
+        }
+    except Exception as e:
+        logger.error(f"Error analizando {met_path.name}: {e}")
+        return None
 
 class EMuleManager:
     """
@@ -100,7 +212,6 @@ class EMuleManager:
                 )
                 sent_count += 1
                 
-                # Parsear datos básicos del link para el monitor en vivo
                 tokens = link.split("|")
                 if len(tokens) >= 5 and tokens[1] == "file":
                     fname = urllib.parse.unquote(tokens[2])
@@ -143,148 +254,119 @@ class EMuleManager:
     def get_downloads_status(self) -> Dict[str, Any]:
         """
         Lee el estado real de descargas activas y completadas de eMule
-        analizando downloads.txt, la carpeta Temp y la carpeta Incoming.
+        analizando los archivos binarios .part.met, downloads.txt y la carpeta Incoming.
         """
         active_items: List[Dict[str, Any]] = []
         completed_items: List[Dict[str, Any]] = []
         parsed_hashes = set()
+        seen_filenames = set()
         now = time.time()
 
-        # 1. Analizar downloads.txt
-        if self.downloads_txt.exists():
-            try:
-                with open(self.downloads_txt, "rb") as f:
-                    raw = f.read()
-
-                content = ""
-                for enc in ["utf-16le", "utf-8", "cp1252"]:
-                    try:
-                        content = raw.decode(enc)
-                        if "ed2k://" in content:
-                            break
-                    except Exception:
-                        pass
-
-                added_date_header = time.strftime("%d/%m/%Y")
-                for line in content.splitlines():
-                    if line.startswith("Date:"):
-                        added_date_header = line.replace("Date:", "").strip()
+        # 1. Comprobar archivos en Temp/*.part.met (Máxima precisión real)
+        if self.temp_dir.exists():
+            for met_file in self.temp_dir.glob("*.part.met"):
+                try:
+                    met_info = parse_part_met_exact(met_file)
+                    if not met_info:
                         continue
-                    line = line.strip()
-                    if not line or not line.startswith("0") or "ed2k://" not in line:
+
+                    fhash = met_info["file_hash"]
+                    clean_filename = met_info["filename"] or met_file.stem
+                    file_size = met_info["total_bytes"]
+                    downloaded = met_info["completed_bytes"]
+                    progress = met_info["progress"]
+                    sources = met_info["sources"]
+
+                    # Deduplicación
+                    if fhash in parsed_hashes or clean_filename in seen_filenames:
                         continue
-                    parts = line.split(maxsplit=1)
-                    if len(parts) < 2:
-                        continue
-                    part_name = parts[0].strip()
-                    ed2k = parts[1].strip()
+                    parsed_hashes.add(fhash)
+                    seen_filenames.add(clean_filename)
 
-                    tokens = ed2k.split("|")
-                    if len(tokens) >= 5 and tokens[1] == "file":
-                        raw_filename = tokens[2]
-                        clean_filename = urllib.parse.unquote(raw_filename)
-                        file_size = int(tokens[3]) if tokens[3].isdigit() else 0
-                        file_hash = tokens[4]
-                        
-                        # Evitar duplicados si downloads.txt repite la misma descarga
-                        if file_hash in parsed_hashes or any(i.get("filename") == clean_filename for i in (active_items + completed_items)):
-                            continue
-                        parsed_hashes.add(file_hash)
-
-                        # Comprobar si ya se completó en Incoming
-                        incoming_file = self.incoming_dir / clean_filename
-                        part_file = self.temp_dir / part_name
-
-                        if incoming_file.exists():
-                            status = "Completado"
-                            progress = 100.0
-                            downloaded = file_size
-                            is_completed = True
-                            speed_text = "-"
-                            remaining_text = "Completado"
-                            sources_text = "-"
-                        elif part_file.exists():
-                            # Comprobar bytes reales en disco
-                            real_bytes = get_real_file_size_on_disk(part_file)
-                            downloaded = min(real_bytes, file_size) if file_size > 0 else real_bytes
-                            progress = round((downloaded / file_size) * 100, 1) if file_size > 0 else 0.0
-                            is_completed = False
-
-                            # Cálculo de velocidad dinámica
-                            prev_bytes, prev_t = self._last_progress_cache.get(file_hash, (downloaded, now - 1.0))
-                            dt = max(0.5, now - prev_t)
-                            dbytes = max(0, downloaded - prev_bytes)
-                            speed_bps = dbytes / dt if dt > 0 else 0
-                            self._last_progress_cache[file_hash] = (downloaded, now)
-
-                            if speed_bps > 1024 * 1024:
-                                speed_text = f"{round(speed_bps / (1024 * 1024), 2)} MB/s"
-                            elif speed_bps > 1024:
-                                speed_text = f"{round(speed_bps / 1024, 1)} KB/s"
-                            elif speed_bps > 0:
-                                speed_text = f"{int(speed_bps)} B/s"
-                            else:
-                                speed_text = "Buscando..."
-
-                            # Tiempo restante
-                            if speed_bps > 500 and downloaded < file_size:
-                                rem_sec = int((file_size - downloaded) / speed_bps)
-                                if rem_sec < 60:
-                                    remaining_text = f"{rem_sec} seg"
-                                else:
-                                    remaining_text = f"{rem_sec // 60}m {rem_sec % 60}s"
-                            else:
-                                remaining_text = "Calculando..."
-
-                            if progress >= 99.9:
-                                status = "Ensamblando CBR"
-                            elif downloaded > 0:
-                                status = "Descargando"
-                            else:
-                                status = "Buscando fuentes"
-                            sources_text = "8/9 (6)"
-                        else:
-                            status = "En cola"
-                            progress = 0.0
-                            downloaded = 0
-                            is_completed = False
-                            speed_text = "-"
-                            remaining_text = "-"
-                            sources_text = "Conectando..."
-
-                        total_mb = round(file_size / (1024 * 1024), 2)
-                        down_mb = round(downloaded / (1024 * 1024), 2)
-
-                        item_data = {
-                            "id": file_hash,
+                    # Comprobar si ya existe en Incoming
+                    incoming_file = self.incoming_dir / clean_filename
+                    if incoming_file.exists():
+                        completed_items.append({
+                            "id": fhash,
                             "filename": clean_filename,
-                            "part_file": part_name,
-                            "total_bytes": file_size,
-                            "total_mb": f"{total_mb} MB",
-                            "downloaded_bytes": downloaded,
-                            "downloaded_mb": f"{down_mb} MB",
-                            "progress": progress,
-                            "speed": speed_text,
-                            "remaining": remaining_text,
-                            "sources": sources_text,
-                            "status": status,
-                            "is_completed": is_completed,
-                            "added_on": added_date_header
-                        }
+                            "total_bytes": file_size or incoming_file.stat().st_size,
+                            "total_mb": f"{round((file_size or incoming_file.stat().st_size)/(1024*1024), 2)} MB",
+                            "downloaded_bytes": file_size,
+                            "downloaded_mb": f"{round(file_size/(1024*1024), 2)} MB",
+                            "progress": 100.0,
+                            "speed": "-",
+                            "remaining": "Completado",
+                            "sources": "-",
+                            "status": "Completado",
+                            "is_completed": True,
+                            "added_on": time.strftime("%d/%m/%Y %H:%M", time.localtime(incoming_file.stat().st_mtime))
+                        })
+                        continue
 
-                        if is_completed:
-                            completed_items.append(item_data)
+                    # Cálculo dinámico de velocidad en tiempo real
+                    prev_bytes, prev_t = self._last_progress_cache.get(fhash, (downloaded, now - 1.0))
+                    dt = max(0.5, now - prev_t)
+                    dbytes = max(0, downloaded - prev_bytes)
+                    speed_bps = dbytes / dt if dt > 0 else 0
+                    self._last_progress_cache[fhash] = (downloaded, now)
+
+                    if speed_bps > 1024 * 1024:
+                        speed_text = f"{round(speed_bps / (1024 * 1024), 2)} MB/s"
+                    elif speed_bps > 1024:
+                        speed_text = f"{round(speed_bps / 1024, 1)} KB/s"
+                    elif speed_bps > 0:
+                        speed_text = f"{int(speed_bps)} B/s"
+                    else:
+                        speed_text = "Buscando..."
+
+                    # Tiempo restante
+                    if speed_bps > 500 and downloaded < file_size:
+                        rem_sec = int((file_size - downloaded) / speed_bps)
+                        if rem_sec < 60:
+                            remaining_text = f"{rem_sec} seg"
                         else:
-                            active_items.append(item_data)
-            except Exception as e:
-                logger.error(f"Error leyendo downloads.txt: {e}")
+                            remaining_text = f"{rem_sec // 60}m {rem_sec % 60}s"
+                    else:
+                        remaining_text = "Calculando..."
 
-        # 2. Archivos en Incoming no registrados
+                    if progress >= 99.9:
+                        status = "Ensamblando"
+                    elif downloaded > 0:
+                        status = "Descargando"
+                    else:
+                        status = "Buscando fuentes"
+
+                    sources_text = f"{sources} fuentes" if sources > 0 else "Conectando..."
+
+                    total_mb = round(file_size / (1024 * 1024), 2)
+                    down_mb = round(downloaded / (1024 * 1024), 2)
+
+                    active_items.append({
+                        "id": fhash,
+                        "filename": clean_filename,
+                        "part_file": met_file.stem,
+                        "total_bytes": file_size,
+                        "total_mb": f"{total_mb} MB",
+                        "downloaded_bytes": downloaded,
+                        "downloaded_mb": f"{down_mb} MB",
+                        "progress": progress,
+                        "speed": speed_text,
+                        "remaining": remaining_text,
+                        "sources": sources_text,
+                        "status": status,
+                        "is_completed": False,
+                        "added_on": time.strftime("%d/%m/%Y %H:%M")
+                    })
+                except Exception as e:
+                    logger.error(f"Error procesando {met_file}: {e}")
+
+        # 2. Comprobar descargas completadas en Incoming
         if self.incoming_dir.exists():
             for inc in self.incoming_dir.iterdir():
-                if inc.is_file() and inc.suffix.lower() in (".cbr", ".cbz", ".rar", ".zip", ".pdf"):
+                if inc.is_file() and inc.suffix.lower() in (".cbr", ".cbz", ".rar", ".zip", ".pdf", ".avi", ".mkv", ".mp4"):
                     fname = inc.name
-                    if not any(item["filename"] == fname for item in completed_items):
+                    if fname not in seen_filenames:
+                        seen_filenames.add(fname)
                         sz = inc.stat().st_size
                         sz_mb = round(sz / (1024 * 1024), 2)
                         mtime = time.strftime("%d/%m/%Y %H:%M", time.localtime(inc.stat().st_mtime))
