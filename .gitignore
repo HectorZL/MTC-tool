@@ -40,6 +40,7 @@ storage/bin/emule/Temp/
 storage/bin/emule/Incoming/
 storage/bin/emule/config/
 storage/edge_profile/
+storage/session.json
 storage/discord_session.json
 storage/*.emulecollection
 *.cbr
