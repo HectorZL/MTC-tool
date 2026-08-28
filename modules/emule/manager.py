@@ -185,6 +185,10 @@ class EMuleManager:
                         clean_filename = urllib.parse.unquote(raw_filename)
                         file_size = int(tokens[3]) if tokens[3].isdigit() else 0
                         file_hash = tokens[4]
+                        
+                        # Evitar duplicados si downloads.txt repite la misma descarga
+                        if file_hash in parsed_hashes or any(i.get("filename") == clean_filename for i in (active_items + completed_items)):
+                            continue
                         parsed_hashes.add(file_hash)
 
                         # Comprobar si ya se completó en Incoming

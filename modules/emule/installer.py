@@ -23,8 +23,8 @@ class EMuleInstaller:
         self.base_dir = base_dir or (settings.STORAGE_DIR / "bin" / "emule")
         self.config_dir = self.base_dir / "config"
         self.exe_path = self.base_dir / "emule.exe"
-        self.incoming_dir = settings.STORAGE_DIR / "downloads" / "incoming"
-        self.temp_dir = settings.STORAGE_DIR / "downloads" / "temp"
+        self.incoming_dir = self.base_dir / "Incoming"
+        self.temp_dir = self.base_dir / "Temp"
 
     def is_installed(self) -> bool:
         """Verifica si el binario de eMule está presente."""

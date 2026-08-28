@@ -384,6 +384,19 @@ class MTCMainWindow(QMainWindow):
         layout.setContentsMargins(14, 14, 14, 14)
         layout.setSpacing(12)
 
+        # Barra superior del Centro de Transferencias
+        transfers_header = QHBoxLayout()
+        lbl_transfers_title = QLabel("⚡ Monitor de Transferencias en Segundo Plano")
+        lbl_transfers_title.setStyleSheet("font-size: 15px; font-weight: 700; color: #ffffff;")
+        transfers_header.addWidget(lbl_transfers_title)
+        transfers_header.addStretch()
+
+        btn_open_inc = QPushButton("📁 Abrir Carpeta de Descargas Incoming")
+        btn_open_inc.setProperty("class", "btn-primary")
+        btn_open_inc.clicked.connect(self._open_incoming_folder)
+        transfers_header.addWidget(btn_open_inc)
+        layout.addLayout(transfers_header)
+
         # Sub-pestañas: Activas vs Completadas
         self.transfers_subtabs = QTabWidget()
 
@@ -721,13 +734,18 @@ class MTCMainWindow(QMainWindow):
         self.main_tabs.setCurrentIndex(1)
 
     def _open_incoming_folder(self):
-        folder = emule_installer.incoming_dir
+        folder = emule_manager.incoming_dir
         folder.mkdir(parents=True, exist_ok=True)
+        folder_str = str(folder.resolve())
         if os.name == "nt":
             try:
-                os.startfile(str(folder.resolve()))
-            except Exception:
-                subprocess.Popen(["explorer.exe", str(folder.resolve())])
+                os.startfile(folder_str)
+            except Exception as e:
+                logger.error(f"Error abriendo carpeta con os.startfile: {e}")
+                subprocess.Popen(["explorer.exe", folder_str])
+        else:
+            subprocess.Popen(["xdg-open", folder_str])
+        self.statusBar().showMessage(f"Carpeta Incoming: {folder_str}")
 
     def _open_crg_url(self):
         if self.current_comic_data and self.current_comic_data.get("post"):
