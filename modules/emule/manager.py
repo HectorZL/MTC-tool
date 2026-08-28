@@ -154,13 +154,27 @@ class EMuleManager:
         self._tracked_links: Dict[str, Dict[str, Any]] = {}
         self._last_progress_cache: Dict[str, Tuple[int, float]] = {} # hash -> (bytes, timestamp)
 
+    def update_dynamic_paths(self):
+        emule_installer.update_dynamic_paths()
+        self.emule_exe_path = str(emule_installer.exe_path.resolve())
+        self.emule_dir = Path(self.emule_exe_path).parent.resolve()
+        self.temp_dir = (self.emule_dir / "Temp").resolve()
+        self.incoming_dir = (self.emule_dir / "Incoming").resolve()
+        self.config_dir = (self.emule_dir / "config").resolve()
+        self.downloads_txt = (self.config_dir / "downloads.txt").resolve()
+
     def is_engine_ready(self) -> bool:
         return emule_installer.is_installed()
 
     def ensure_daemon_running(self) -> bool:
-        """Asegura que eMule esté ejecutándose en segundo plano sin ventana."""
+        """Asegura que eMule esté configurado con rutas dinámicas y ejecutándose conectado en segundo plano."""
         if not self.is_engine_ready():
             return False
+
+        self.update_dynamic_paths()
+
+        # Configurar preferencias con rutas dinámicas de esta máquina y auto-conexión
+        emule_installer.configure()
 
         # Registrar protocolo en HKCU
         emule_installer.register_windows_protocol()
@@ -174,20 +188,22 @@ class EMuleManager:
         except Exception:
             pass
 
-        # Iniciar eMule minimizado a la bandeja del sistema (System Tray)
+        # Iniciar eMule minimizado a la bandeja del sistema (System Tray) con auto-conexión
         try:
             startupinfo = None
+            flags = subprocess.DETACHED_PROCESS if os.name == "nt" else 0
             if os.name == "nt":
                 startupinfo = subprocess.STARTUPINFO()
                 startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
                 startupinfo.wShowWindow = 6 # SW_MINIMIZE (minimizado en bandeja del sistema)
 
             subprocess.Popen(
-                [self.emule_exe_path],
+                [self.emule_exe_path, "/AutoConnect"],
                 cwd=str(self.emule_dir),
-                startupinfo=startupinfo
+                startupinfo=startupinfo,
+                creationflags=flags
             )
-            logger.info("Motor eMule iniciado minimizado en la bandeja del sistema (System Tray).")
+            logger.info("Motor eMule iniciado conectado y minimizado en la bandeja del sistema (System Tray).")
             time.sleep(1.0)
             return True
         except Exception as e:

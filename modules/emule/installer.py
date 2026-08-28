@@ -16,18 +16,33 @@ NODES_DAT_URL = "http://upd.emule-security.org/nodes.dat"
 
 class EMuleInstaller:
     """
-    Instalador y aprovisionador automático de eMule Portable
-    con registro nativo del protocolo ed2k:// en Windows y red KAD.
+    Instalador y aprovisionador automático y 100% portable de eMule.
+    Calcula rutas dinámicamente según la máquina donde se ejecute,
+    registra el protocolo ed2k:// en HKCU y asegura auto-conexión a eD2K/KAD.
     """
     def __init__(self, base_dir: Optional[Path] = None):
-        self.base_dir = base_dir or (settings.STORAGE_DIR / "bin" / "emule")
-        self.config_dir = self.base_dir / "config"
-        self.exe_path = self.base_dir / "emule.exe"
-        self.incoming_dir = self.base_dir / "Incoming"
-        self.temp_dir = self.base_dir / "Temp"
+        self.base_dir = (base_dir or (settings.STORAGE_DIR / "bin" / "emule")).resolve()
+        self.config_dir = (self.base_dir / "config").resolve()
+        self.exe_path = (self.base_dir / "emule.exe").resolve()
+        self.incoming_dir = (self.base_dir / "Incoming").resolve()
+        self.temp_dir = (self.base_dir / "Temp").resolve()
+
+    def update_dynamic_paths(self) -> None:
+        """Recalcula las rutas dinámicas en base al directorio actual de ejecución."""
+        self.base_dir = self.base_dir.resolve()
+        self.config_dir = (self.base_dir / "config").resolve()
+        self.exe_path = (self.base_dir / "emule.exe").resolve()
+        self.incoming_dir = (self.base_dir / "Incoming").resolve()
+        self.temp_dir = (self.base_dir / "Temp").resolve()
+
+        self.base_dir.mkdir(parents=True, exist_ok=True)
+        self.config_dir.mkdir(parents=True, exist_ok=True)
+        self.incoming_dir.mkdir(parents=True, exist_ok=True)
+        self.temp_dir.mkdir(parents=True, exist_ok=True)
 
     def is_installed(self) -> bool:
         """Verifica si el binario de eMule está presente."""
+        self.update_dynamic_paths()
         self._find_or_flatten_exe()
         return self.exe_path.exists()
 
@@ -36,10 +51,9 @@ class EMuleInstaller:
         if self.exe_path.exists():
             return
 
-        # Buscar en subcarpetas
         if self.base_dir.exists():
             for root, dirs, files in os.walk(str(self.base_dir)):
-                if "emule.exe" in files and Path(root) != self.base_dir:
+                if "emule.exe" in files and Path(root).resolve() != self.base_dir:
                     source_dir = Path(root)
                     logger.info(f"Moviendo archivos de eMule desde {source_dir} hacia {self.base_dir}...")
                     for item in source_dir.iterdir():
@@ -53,9 +67,8 @@ class EMuleInstaller:
                     break
 
     def install(self, force: bool = False) -> bool:
-        """
-        Descarga e instala eMule Portable de forma autónoma.
-        """
+        """Descarga e instala eMule Portable de forma autónoma."""
+        self.update_dynamic_paths()
         self._find_or_flatten_exe()
         if self.exe_path.exists() and not force:
             logger.info("eMule Portable ya se encuentra instalado.")
@@ -63,11 +76,7 @@ class EMuleInstaller:
             self.register_windows_protocol()
             return True
 
-        self.base_dir.mkdir(parents=True, exist_ok=True)
-        self.config_dir.mkdir(parents=True, exist_ok=True)
-        self.incoming_dir.mkdir(parents=True, exist_ok=True)
-        self.temp_dir.mkdir(parents=True, exist_ok=True)
-
+        self.update_dynamic_paths()
         logger.info("Iniciando descarga de eMule Portable 64-bit...")
         try:
             req = urllib.request.Request(DEFAULT_ZIP_URL, headers={"User-Agent": "MTC-P/1.0"})
@@ -89,7 +98,7 @@ class EMuleInstaller:
     def register_windows_protocol(self) -> bool:
         """
         Registra el protocolo ed2k:// y la extensión .emulecollection
-        en el Registro de Windows (HKCU) apuntando a nuestro emule.exe portátil.
+        en el Registro de Windows (HKCU) apuntando a nuestro emule.exe portátil actual.
         """
         if os.name != "nt" or not self.exe_path.exists():
             return False
@@ -117,7 +126,7 @@ class EMuleInstaller:
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\eMuleCollectionFile\shell\open\command") as key:
                 winreg.SetValueEx(key, "", 0, winreg.REG_SZ, f'"{exe_str}" "%1"')
 
-            logger.info(f"Protocolo ed2k:// y .emulecollection registrados exitosamente en HKCU -> {exe_str}")
+            logger.info(f"Protocolo ed2k:// registrado dinámicamente en HKCU -> {exe_str}")
             return True
         except Exception as e:
             logger.warning(f"No se pudo registrar en Windows HKCU: {e}")
@@ -125,33 +134,106 @@ class EMuleInstaller:
 
     def configure(self) -> None:
         """
-        Genera preferences.ini y descarga server.met / nodes.dat frescos.
+        Genera y sincroniza preferences.ini con rutas dinámicas de la máquina actual
+        y auto-conexión garantizada a eD2K y red KAD.
         """
-        self.config_dir.mkdir(parents=True, exist_ok=True)
-        self.incoming_dir.mkdir(parents=True, exist_ok=True)
-        self.temp_dir.mkdir(parents=True, exist_ok=True)
+        self.update_dynamic_paths()
+
+        inc_str = str(self.incoming_dir)
+        temp_str = str(self.temp_dir)
+        cfg_str = str(self.config_dir)
 
         pref_file = self.config_dir / "preferences.ini"
-        ini_content = f"""[eMule]
-AppVersion=0.72a
-Nick=MTC-P_AutoDownloader
-IncomingFiles={str(self.incoming_dir)}
-TemporaryFiles={str(self.temp_dir)}
-Port=4662
-UDPPort=4672
-AutoConnect=1
-NetworkKademlia=1
-NetworkED2K=1
-StartMinimized=1
-ShowSysTrayNotification=0
-WSIsEnabled=1
-WSPort=4711
-WSPassword=admin
-WSIsLowUserEnabled=0
-"""
-        with open(pref_file, "w", encoding="utf-8") as f:
-            f.write(ini_content)
 
+        # Leer archivo existente o generar uno nuevo
+        existing_lines = []
+        if pref_file.exists():
+            try:
+                with open(pref_file, "r", encoding="latin1", errors="ignore") as f:
+                    existing_lines = f.readlines()
+            except Exception:
+                pass
+
+        # Diccionario de claves prioritarias
+        overrides = {
+            "AppVersion": "0.72a x64",
+            "Nick": "MTC-P_AutoDownloader",
+            "UsePublicUserDirectories": "2",
+            "IncomingFiles": inc_str,
+            "TemporaryFiles": temp_str,
+            "IncomingDir": inc_str + "\\",
+            "TempDir": temp_str + "\\",
+            "NotifierConfiguration": str(self.config_dir / "Notifier.ini"),
+            "Port": "4662",
+            "UDPPort": "4672",
+            "AutoConnect": "1",
+            "Autoconnect": "1",
+            "AutoConnectStaticOnly": "0",
+            "Reconnect": "1",
+            "NetworkKademlia": "1",
+            "NetworkED2K": "1",
+            "StartMinimized": "1",
+            "StartupMinimized": "1",
+            "MinToTray": "1",
+            "MinToTray_Aero": "1",
+            "Splashscreen": "0",
+            "BringToFront": "0",
+            "ShowSysTrayNotification": "0",
+            "MaxSourcesPerFile": "2000",
+            "MaxConnections": "2000",
+            "MaxHalfConnections": "100",
+            "MaxConnectionsPerFiveSeconds": "100",
+            "DownloadCapacity": "10000",
+            "AutoTakeED2KLinks": "1",
+            "WatchClipboard4ED2kFilelinks": "1",
+            "AutoServerlist": "1",
+            "Serverlist": "1",
+            "AddServersFromServer": "1",
+            "AddServersFromClient": "1",
+            "SafeServerConnect": "1",
+            "SmartIdCheck": "1",
+            "DeadServerRetry": "1",
+            "FilterBadIPs": "1"
+        }
+
+        # Actualizar líneas existentes o escribir nuevas
+        new_lines = []
+        seen_keys = set()
+        in_emule_section = False
+
+        for line in existing_lines:
+            raw = line.strip()
+            if raw.startswith("[eMule]"):
+                in_emule_section = True
+                new_lines.append(line)
+                continue
+            elif raw.startswith("[") and raw.endswith("]"):
+                in_emule_section = False
+
+            if in_emule_section and "=" in raw:
+                k, v = raw.split("=", 1)
+                k_clean = k.strip()
+                if k_clean in overrides:
+                    new_lines.append(f"{k_clean}={overrides[k_clean]}\n")
+                    seen_keys.add(k_clean)
+                    continue
+            new_lines.append(line)
+
+        # Si no existía la sección [eMule] o faltaban claves
+        if not new_lines:
+            new_lines.append("[eMule]\n")
+            for k, v in overrides.items():
+                new_lines.append(f"{k}={v}\n")
+            new_lines.append("\n[WebServer]\nEnabled=1\nPassword=admin\nPort=4711\nUseGzip=0\nPageRefreshTime=120\nUseLowRightsUser=0\nAllowAdminHiLevelFunc=1\n")
+        else:
+            for k, v in overrides.items():
+                if k not in seen_keys:
+                    new_lines.insert(1, f"{k}={v}\n")
+
+        with open(pref_file, "w", encoding="latin1") as f:
+            f.writelines(new_lines)
+
+        # Descargar server.met si es necesario
         server_met = self.config_dir / "server.met"
         if not server_met.exists() or server_met.stat().st_size == 0:
             try:
@@ -163,6 +245,7 @@ WSIsLowUserEnabled=0
             except Exception as e:
                 logger.warning(f"No se pudo descargar server.met desde {SERVER_MET_URL}: {e}")
 
+        # Generar hash de usuario si no existe
         pref_dat = self.config_dir / "preferences.dat"
         if not pref_dat.exists() or pref_dat.stat().st_size == 0:
             import secrets
@@ -173,6 +256,7 @@ WSIsLowUserEnabled=0
             with open(pref_dat, "wb") as f:
                 f.write(data)
 
+        # Descargar nodes.dat si es necesario
         nodes_dat = self.config_dir / "nodes.dat"
         if not nodes_dat.exists() or nodes_dat.stat().st_size == 0:
             try:
@@ -184,34 +268,6 @@ WSIsLowUserEnabled=0
             except Exception as e:
                 logger.warning(f"No se pudo descargar nodes.dat desde {NODES_DAT_URL}: {e}")
 
-        logger.info("Configuración de eMule Portable lista.")
-
-    def start_daemon(self) -> Optional[subprocess.Popen]:
-        """
-        Ejecuta eMule en segundo plano. Usa DETACHED_PROCESS para que
-        eMule cree su ventana GUI (minimizada gracias a StartMinimized=1
-        en preferences.ini) pero desacoplada de nuestra consola.
-        """
-        if not self.is_installed():
-            logger.warning("eMule no está instalado. Ejecutando instalación automática...")
-            if not self.install():
-                return None
-
-        self.register_windows_protocol()
-        logger.info(f"Lanzando eMule Portable desde {self.exe_path}...")
-        try:
-            # DETACHED_PROCESS (0x00000008): el proceso hijo se desacopla de
-            # nuestra consola pero SÍ puede crear su propia ventana GUI.
-            # CREATE_NO_WINDOW (0x08000000) impedía que eMule creara su ventana.
-            flags = subprocess.DETACHED_PROCESS if os.name == "nt" else 0
-            proc = subprocess.Popen(
-                [str(self.exe_path)],
-                cwd=str(self.base_dir),
-                creationflags=flags
-            )
-            return proc
-        except Exception as e:
-            logger.error(f"Error iniciando eMule daemon: {e}")
-            return None
+        logger.info("Configuración de eMule Portable lista con rutas dinámicas.")
 
 emule_installer = EMuleInstaller()
