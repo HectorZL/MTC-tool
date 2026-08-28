@@ -191,42 +191,76 @@ class EMuleManager:
 
     def send_links(self, links: List[str], method: str = "silent", comic_title: str = "batch") -> Dict[str, Any]:
         """
-        Inyecta enlaces ed2k directamente a eMule de forma 100% silenciosa,
-        sin abrir diálogos modales ni ventanas de confirmación.
+        Inyecta enlaces ed2k directamente a eMule de forma 100% silenciosa y confiable,
+        normalizando los enlaces y utilizando portapapeles, ShellExecute y argumentos de proceso.
         """
-        valid_links = [l.strip() for l in links if l.strip().startswith("ed2k://")]
+        valid_links = []
+        for l in links:
+            raw = l.strip()
+            if not raw.startswith("ed2k://"):
+                continue
+            # Normalizar al formato canónico: ed2k://|file|nombre|tamaño|hash|/
+            tokens = raw.split("|")
+            if len(tokens) >= 5 and tokens[1] == "file":
+                fname_quoted = tokens[2]
+                fsize = tokens[3]
+                fhash = tokens[4]
+                clean_link = f"ed2k://|file|{fname_quoted}|{fsize}|{fhash}|/"
+                valid_links.append((clean_link, fname_quoted, fsize, fhash))
+            else:
+                valid_links.append((raw, "comic", "0", ""))
+
         if not valid_links:
-            return {"success": True, "sent_count": 0, "message": "No hay enlaces para enviar."}
+            return {"success": True, "sent_count": 0, "message": "No hay enlaces válidos para enviar."}
 
         self.ensure_daemon_running()
 
         sent_count = 0
-        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        raw_clean_links = [vl[0] for vl in valid_links]
 
-        for link in valid_links:
+        # 1. Copiar al Portapapeles de Windows (eMule tiene WatchClipboard4ED2kFilelinks=1)
+        try:
+            from PyQt6.QtWidgets import QApplication
+            from PyQt6.QtGui import QClipboard
+            clipboard = QApplication.clipboard()
+            if clipboard:
+                clipboard.setText("\r\n".join(raw_clean_links))
+        except Exception:
+            pass
+
+        # 2. Inyección mediante Windows Shell / Subprocess
+        for clean_link, raw_name, fsize, fhash in valid_links:
             try:
-                subprocess.Popen(
-                    [self.emule_exe_path, link],
-                    cwd=str(self.emule_dir),
-                    creationflags=flags
-                )
-                sent_count += 1
+                # Registrar en tracking de inmediato para que aparezca en la interfaz
+                clean_fname = urllib.parse.unquote(raw_name)
+                sz_int = int(fsize) if fsize.isdigit() else 0
+                item_hash = fhash or clean_fname
+                self._tracked_links[item_hash] = {
+                    "filename": clean_fname,
+                    "total_bytes": sz_int,
+                    "added_time": time.strftime("%d/%m/%Y %H:%M"),
+                    "raw_link": clean_link,
+                    "status": "Inyectado (Buscando fuentes)"
+                }
+
+                if os.name == "nt":
+                    try:
+                        os.startfile(clean_link)
+                    except Exception:
+                        subprocess.Popen(
+                            [self.emule_exe_path, clean_link],
+                            cwd=str(self.emule_dir)
+                        )
+                else:
+                    subprocess.Popen(
+                        [self.emule_exe_path, clean_link],
+                        cwd=str(self.emule_dir)
+                    )
                 
-                tokens = link.split("|")
-                if len(tokens) >= 5 and tokens[1] == "file":
-                    fname = urllib.parse.unquote(tokens[2])
-                    fsize = int(tokens[3]) if tokens[3].isdigit() else 0
-                    fhash = tokens[4]
-                    self._tracked_links[fhash] = {
-                        "filename": fname,
-                        "total_bytes": fsize,
-                        "added_time": time.strftime("%d/%m/%Y %H:%M:%S"),
-                        "raw_link": link,
-                        "status": "Inyectado en cola..."
-                    }
-                time.sleep(0.15)
+                sent_count += 1
+                time.sleep(0.1)
             except Exception as e:
-                logger.error(f"Error inyectando enlace: {e}")
+                logger.error(f"Error inyectando enlace '{clean_link}': {e}")
 
         logger.info(f"Se inyectaron {sent_count} enlaces a eMule en segundo plano.")
 
@@ -390,6 +424,30 @@ class EMuleManager:
                             "is_completed": True,
                             "added_on": mtime
                         })
+
+        # 3. Añadir descargas recién inyectadas que eMule aún está inicializando en disco
+        for fhash, tr_info in self._tracked_links.items():
+            fname = tr_info.get("filename", "")
+            if fhash not in parsed_hashes and fname not in seen_filenames:
+                seen_filenames.add(fname)
+                fsize = tr_info.get("total_bytes", 0)
+                tot_mb = f"{round(fsize / (1024 * 1024), 2)} MB" if fsize > 0 else "Calculando..."
+                active_items.append({
+                    "id": fhash,
+                    "filename": fname,
+                    "part_file": "En cola",
+                    "total_bytes": fsize,
+                    "total_mb": tot_mb,
+                    "downloaded_bytes": 0,
+                    "downloaded_mb": "0 MB",
+                    "progress": 0.0,
+                    "speed": "Conectando...",
+                    "remaining": "Calculando...",
+                    "sources": "Conectando a KAD...",
+                    "status": "Inyectado (Buscando fuentes)",
+                    "is_completed": False,
+                    "added_on": tr_info.get("added_time", time.strftime("%d/%m/%Y %H:%M"))
+                })
 
         return {
             "active": active_items,
