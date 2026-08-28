@@ -140,12 +140,12 @@ class MTCAuthWindow(QMainWindow):
 
         # Inputs
         layout.addWidget(QLabel("Usuario de CRG:"))
-        self.input_crg_user = QLineEdit(settings.CRG_USERNAME)
+        self.input_crg_user = QLineEdit("")
         self.input_crg_user.setPlaceholderText("Tu usuario de La Mansión del CRG")
         layout.addWidget(self.input_crg_user)
 
         layout.addWidget(QLabel("Contraseña de CRG:"))
-        self.input_crg_pass = QLineEdit(settings.CRG_PASSWORD)
+        self.input_crg_pass = QLineEdit("")
         self.input_crg_pass.setEchoMode(QLineEdit.EchoMode.Password)
         self.input_crg_pass.setPlaceholderText("Tu contraseña de CRG")
         layout.addWidget(self.input_crg_pass)
@@ -182,12 +182,12 @@ class MTCAuthWindow(QMainWindow):
 
         # Inputs
         layout.addWidget(QLabel("Correo de Discord:"))
-        self.input_discord_email = QLineEdit(settings.DISCORD_EMAIL)
+        self.input_discord_email = QLineEdit("")
         self.input_discord_email.setPlaceholderText("ejemplo@protonmail.com")
         layout.addWidget(self.input_discord_email)
 
         layout.addWidget(QLabel("Contraseña de Discord:"))
-        self.input_discord_pass = QLineEdit(settings.DISCORD_PASSWORD)
+        self.input_discord_pass = QLineEdit("")
         self.input_discord_pass.setEchoMode(QLineEdit.EchoMode.Password)
         self.input_discord_pass.setPlaceholderText("Tu contraseña de Discord")
         layout.addWidget(self.input_discord_pass)
@@ -226,7 +226,7 @@ class MTCAuthWindow(QMainWindow):
     def _refresh_status(self):
         # Estado CRG
         if settings.CRG_USERNAME and settings.CRG_PASSWORD:
-            self.lbl_crg_status.setText(f"🟢 Configurado ({settings.CRG_USERNAME})")
+            self.lbl_crg_status.setText("🟢 Credenciales Guardadas & Activas")
             self.lbl_crg_status.setStyleSheet("color: #4ade80; font-weight: 700;")
         else:
             self.lbl_crg_status.setText("🔴 Sin Credenciales")
@@ -244,8 +244,8 @@ class MTCAuthWindow(QMainWindow):
             self.lbl_discord_status.setStyleSheet("color: #f87171; font-weight: 700;")
 
     def _test_crg_login(self):
-        user = self.input_crg_user.text().strip()
-        pwd = self.input_crg_pass.text().strip()
+        user = self.input_crg_user.text().strip() or settings.CRG_USERNAME
+        pwd = self.input_crg_pass.text().strip() or settings.CRG_PASSWORD
         if not user or not pwd:
             QMessageBox.warning(self, "Campos Vacíos", "Por favor introduce tu usuario y contraseña de CRG.")
             return
@@ -267,13 +267,18 @@ class MTCAuthWindow(QMainWindow):
 
         if success:
             QMessageBox.information(self, "Éxito CRG", message)
-            self._save_crg_credentials(silent=True)
+            if self.input_crg_user.text().strip() and self.input_crg_pass.text().strip():
+                self._save_crg_credentials(silent=True)
         else:
             QMessageBox.critical(self, "Error CRG", message)
 
     def _save_crg_credentials(self, silent=False):
         user = self.input_crg_user.text().strip()
         pwd = self.input_crg_pass.text().strip()
+        if not user or not pwd:
+            if not silent:
+                QMessageBox.warning(self, "Campos Vacíos", "Por favor introduce usuario y contraseña antes de guardar.")
+            return
         self._update_env_file({"CRG_USERNAME": user, "CRG_PASSWORD": pwd})
         settings.CRG_USERNAME = user
         settings.CRG_PASSWORD = pwd
@@ -283,13 +288,14 @@ class MTCAuthWindow(QMainWindow):
             QMessageBox.information(self, "Guardado", "Credenciales de CRG guardadas en .env.")
 
     def _start_discord_assisted_login(self):
-        email = self.input_discord_email.text().strip()
-        pwd = self.input_discord_pass.text().strip()
+        email = self.input_discord_email.text().strip() or settings.DISCORD_EMAIL
+        pwd = self.input_discord_pass.text().strip() or settings.DISCORD_PASSWORD
         if not email or not pwd:
             QMessageBox.warning(self, "Campos Vacíos", "Por favor introduce tu correo y contraseña de Discord.")
             return
 
-        self._save_discord_credentials(silent=True)
+        if self.input_discord_email.text().strip() and self.input_discord_pass.text().strip():
+            self._save_discord_credentials(silent=True)
 
         self.btn_discord_login.setEnabled(False)
         self.btn_discord_login.setText("Abriendo ventana de Discord...")
