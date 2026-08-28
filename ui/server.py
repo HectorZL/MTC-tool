@@ -293,3 +293,88 @@ async def api_get_settings():
 async def api_update_settings(new_settings: Dict[str, Any]):
     storage_manager.update_global_settings(new_settings)
     return {"success": True, "settings": storage_manager.get_global_settings()}
+
+# --- Logs y Autenticación ---
+from utils.logger import get_recent_logs
+from modules.discord.session import DiscordSessionManager
+
+@app.get("/api/logs")
+async def api_get_logs(limit: int = 200):
+    """Devuelve los logs más recientes del sistema."""
+    logs = get_recent_logs(limit)
+    return {"success": True, "logs": logs}
+
+class CRGAuthSaveRequest(BaseModel):
+    username: str
+    password: str
+
+class DiscordAuthSaveRequest(BaseModel):
+    email: str
+    password: str
+    server_name: Optional[str] = "TODO COMICS 🍃"
+    server_id: Optional[str] = "977358920702119997"
+
+@app.get("/api/auth/status")
+async def api_get_auth_status():
+    """Devuelve el estado de configuración y sesión de CRG y Discord."""
+    return {
+        "success": True,
+        "crg": {
+            "configured": bool(settings.CRG_USERNAME and settings.CRG_PASSWORD),
+            "username": settings.CRG_USERNAME
+        },
+        "discord": {
+            "configured": bool(settings.DISCORD_EMAIL),
+            "email": settings.DISCORD_EMAIL,
+            "session_active": DiscordSessionManager.is_session_saved(),
+            "server_name": settings.DISCORD_SERVER_NAME,
+            "server_id": settings.DISCORD_SERVER_ID
+        }
+    }
+
+def _update_env_vars(new_vars: dict):
+    env_path = Path(".env")
+    lines = []
+    if env_path.exists():
+        with open(env_path, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+
+    keys_present = set()
+    new_lines = []
+    for line in lines:
+        line_str = line.strip()
+        if line_str and not line_str.startswith("#") and "=" in line_str:
+            k, _ = line_str.split("=", 1)
+            k = k.strip()
+            if k in new_vars:
+                new_lines.append(f"{k}={new_vars[k]}\n")
+                keys_present.add(k)
+                continue
+        new_lines.append(line)
+
+    for k, v in new_vars.items():
+        if k not in keys_present:
+            new_lines.append(f"{k}={v}\n")
+
+    with open(env_path, "w", encoding="utf-8") as f:
+        f.writelines(new_lines)
+
+@app.post("/api/auth/crg/save")
+async def api_save_crg_auth(req: CRGAuthSaveRequest):
+    _update_env_vars({"CRG_USERNAME": req.username, "CRG_PASSWORD": req.password})
+    settings.CRG_USERNAME = req.username
+    settings.CRG_PASSWORD = req.password
+    return {"success": True, "message": "Credenciales de CRG actualizadas"}
+
+@app.post("/api/auth/discord/save")
+async def api_save_discord_auth(req: DiscordAuthSaveRequest):
+    _update_env_vars({
+        "DISCORD_EMAIL": req.email,
+        "DISCORD_PASSWORD": req.password,
+        "DISCORD_SERVER_NAME": req.server_name or "TODO COMICS 🍃",
+        "DISCORD_SERVER_ID": req.server_id or "977358920702119997"
+    })
+    settings.DISCORD_EMAIL = req.email
+    settings.DISCORD_PASSWORD = req.password
+    return {"success": True, "message": "Credenciales de Discord actualizadas"}
+

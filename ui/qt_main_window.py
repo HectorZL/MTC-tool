@@ -17,6 +17,8 @@ from PyQt6.QtWidgets import (
 from config.settings import settings
 from ui.qt_theme import QT_STYLESHEET
 from ui.qt_workers import CRGSearchWorker, ImageLoaderWorker, DownloadMonitorWorker
+from ui.qt_logs_window import MTCLogsWindow
+from ui.qt_auth_window import MTCAuthWindow
 from modules.emule.manager import emule_manager
 from modules.emule.installer import emule_installer
 from utils.logger import logger
@@ -34,6 +36,10 @@ class MTCMainWindow(QMainWindow):
         self.current_new_links: List[Dict[str, Any]] = []
         self.current_filter: str = "all"
         self.selected_links: set = set()
+
+        # Ventanas Secundarias
+        self.logs_window: Optional[MTCLogsWindow] = None
+        self.auth_window: Optional[MTCAuthWindow] = None
 
         # Hilos secundarios
         self.search_worker: Optional[CRGSearchWorker] = None
@@ -91,6 +97,30 @@ class MTCMainWindow(QMainWindow):
         nav_layout.addStretch()
 
         # Botones de Acción en Cabecera
+        btn_auth = QPushButton("🔐 Cuentas & Login")
+        btn_auth.setStyleSheet("""
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid #6366f1;
+            color: #a5b4fc;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 6px;
+        """)
+        btn_auth.clicked.connect(self._open_auth_window)
+        nav_layout.addWidget(btn_auth)
+
+        btn_logs = QPushButton("📜 Consola de Logs")
+        btn_logs.setStyleSheet("""
+            background: rgba(148, 163, 184, 0.15);
+            border: 1px solid #64748b;
+            color: #cbd5e1;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 6px;
+        """)
+        btn_logs.clicked.connect(self._open_logs_window)
+        nav_layout.addWidget(btn_logs)
+
         self.btn_view_emule = QPushButton("⚡ Ver eMule (Descargas) [0]")
         self.btn_view_emule.setProperty("class", "btn-emule")
         self.btn_view_emule.clicked.connect(self._switch_to_transfers_tab)
@@ -766,13 +796,29 @@ class MTCMainWindow(QMainWindow):
             subprocess.Popen(["xdg-open", folder_str])
         self.statusBar().showMessage(f"Carpeta Incoming: {folder_str}")
 
-    def _open_crg_url(self):
-        if self.current_comic_data and self.current_comic_data.get("post"):
-            url = self.current_comic_data["post"].get("url")
-            if url:
-                QDesktopServices.openUrl(QUrl(url))
+    def _open_logs_window(self):
+        if self.logs_window is None:
+            self.logs_window = MTCLogsWindow(self)
+        self.logs_window.show()
+        self.logs_window.raise_()
+        self.logs_window.activateWindow()
+
+    def _open_auth_window(self):
+        if self.auth_window is None:
+            self.auth_window = MTCAuthWindow(self)
+            self.auth_window.credentials_updated.connect(self._on_credentials_updated)
+        self.auth_window.show()
+        self.auth_window.raise_()
+        self.auth_window.activateWindow()
+
+    def _on_credentials_updated(self):
+        self.statusBar().showMessage("Credenciales de servicios actualizadas con éxito.")
 
     def closeEvent(self, event):
+        if self.logs_window:
+            self.logs_window.close()
+        if self.auth_window:
+            self.auth_window.close()
         if self.monitor_worker:
             self.monitor_worker.stop()
         event.accept()
