@@ -176,9 +176,13 @@ def handle_emule_daemon(args):
         console.print("[bold red]No se pudo iniciar el daemon.[/bold red]")
 
 def handle_ui(args):
-    """Inicia la interfaz gráfica de usuario (UI)."""
-    from ui.app import main as run_ui
-    run_ui()
+    """Inicia la interfaz gráfica de usuario nativa PyQt6."""
+    if hasattr(args, "web") and args.web:
+        from ui.app import main as run_web
+        run_web()
+    else:
+        from ui.qt_main_window import launch_qt_app
+        launch_qt_app()
 
 def main():
     parser = argparse.ArgumentParser(

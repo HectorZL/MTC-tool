@@ -2,35 +2,22 @@
 from PyInstaller.utils.hooks import collect_all, collect_submodules, collect_data_files
 
 datas = [
-    ('ui/templates', 'ui/templates'),
-    ('ui/static', 'ui/static'),
     ('config', 'config'),
+    ('ui', 'ui'),
 ]
 
 binaries = []
 hiddenimports = [
-    'uvicorn.logging',
-    'uvicorn.loops',
-    'uvicorn.loops.auto',
-    'uvicorn.protocols',
-    'uvicorn.protocols.http',
-    'uvicorn.protocols.http.auto',
-    'uvicorn.protocols.websockets',
-    'uvicorn.protocols.websockets.auto',
-    'uvicorn.lifespan',
-    'uvicorn.lifespan.on',
-    'starlette.middleware',
-    'starlette.middleware.cors',
-    'starlette.responses',
-    'starlette.staticfiles',
-    'jinja2',
+    'PyQt6',
+    'PyQt6.QtCore',
+    'PyQt6.QtGui',
+    'PyQt6.QtWidgets',
     'pydantic',
     'rich',
-    'webview',
 ]
 
 # Recolectar datos y módulos de paquetes críticos
-for pkg in ['playwright', 'uvicorn', 'webview']:
+for pkg in ['playwright', 'PyQt6']:
     pkg_datas, pkg_binaries, pkg_hidden = collect_all(pkg)
     datas.extend(pkg_datas)
     binaries.extend(pkg_binaries)
@@ -65,7 +52,7 @@ exe = EXE(
     upx=True,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=True,  # Mantener consola para ver logs en vivo si se desea
+    console=True,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

@@ -1,0 +1,104 @@
+import time
+import urllib.request
+from typing import Dict, Any, List
+from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtGui import QPixmap, QImage
+
+from modules.crg.scraper import CRGScraper
+from modules.comparator.comparator import comparator
+from modules.emule.manager import emule_manager
+from utils.logger import logger
+
+class CRGSearchWorker(QThread):
+    """Hilo secundario para buscar cómics y extraer tomos sin congelar la interfaz."""
+    search_finished = pyqtSignal(dict)
+    search_error = pyqtSignal(str)
+    status_message = pyqtSignal(str)
+
+    def __init__(self, query: str, origin_count: int = 12):
+        super().__init__()
+        self.query = query.strip()
+        self.origin_count = origin_count
+
+    def run(self):
+        try:
+            self.status_message.emit(f"Buscando '{self.query}' en La Mansión del CRG...")
+            with CRGScraper() as scraper:
+                search_results = scraper.search(self.query, max_results=5)
+                
+                if not search_results:
+                    self.search_error.emit(f"No se encontraron resultados para '{self.query}'.")
+                    return
+
+                best_match = search_results[0]
+                self.status_message.emit(f"Extrayendo tomos de '{best_match.title}'...")
+                
+                post = scraper.get_post_details(best_match.topic_url)
+                if not post:
+                    self.search_error.emit("No se pudieron extraer los detalles del post.")
+                    return
+
+                self.status_message.emit("Cotejando tomos...")
+                comparison = comparator.compare(
+                    comic_title=post.title,
+                    crg_raw_links=post.elinks,
+                    origin_count_override=self.origin_count,
+                    origin_source="Discord"
+                )
+
+                result_data = {
+                    "success": True,
+                    "post": post.model_dump(),
+                    "comparison": comparison.model_dump(),
+                    "all_results": [r.model_dump() for r in search_results]
+                }
+                self.search_finished.emit(result_data)
+        except Exception as e:
+            logger.error(f"Error en búsqueda Qt: {e}")
+            self.search_error.emit(str(e))
+
+class ImageLoaderWorker(QThread):
+    """Hilo secundario para descargar y procesar la portada del cómic."""
+    image_loaded = pyqtSignal(QPixmap)
+
+    def __init__(self, image_url: str):
+        super().__init__()
+        self.image_url = image_url
+
+    def run(self):
+        if not self.image_url:
+            return
+        try:
+            req = urllib.request.Request(
+                self.image_url,
+                headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+            )
+            with urllib.request.urlopen(req, timeout=8) as response:
+                data = response.read()
+                image = QImage()
+                if image.loadFromData(data):
+                    pixmap = QPixmap.fromImage(image)
+                    self.image_loaded.emit(pixmap)
+        except Exception as e:
+            logger.error(f"Error cargando imagen Qt: {e}")
+
+class DownloadMonitorWorker(QThread):
+    """Hilo secundario que monitoriza las descargas activas y completadas de eMule."""
+    status_updated = pyqtSignal(dict)
+
+    def __init__(self):
+        super().__init__()
+        self._running = True
+
+    def run(self):
+        while self._running:
+            try:
+                status_data = emule_manager.get_downloads_status()
+                self.status_updated.emit(status_data)
+            except Exception as e:
+                logger.error(f"Error en monitor Qt: {e}")
+            time.sleep(2.0)
+
+    def stop(self):
+        self._running = False
+        self.wait()
