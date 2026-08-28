@@ -78,7 +78,10 @@ class ComicComparator:
         diff_count = max(0, crg_count - origin_count)
         is_up_to_date = diff_count == 0
 
-        if diff_count > 0:
+        if crg_count == 0:
+            badge_text = "0 tomos (Próximamente / Sin enlaces)"
+            badge_type = "upcoming"
+        elif diff_count > 0:
             badge_text = f"{origin_count} ➔ {crg_count} (+{diff_count} nuevos)"
             badge_type = "update_available"
         else:

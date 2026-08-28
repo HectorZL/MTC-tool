@@ -557,7 +557,14 @@ class MTCMainWindow(QMainWindow):
         self.lbl_comp_origin.setText(str(orig_cnt))
         self.lbl_comp_crg.setText(str(crg_cnt))
         
-        if diff > 0:
+        if crg_cnt == 0:
+            self.lbl_comp_diff.setText("➔  PRÓXIMAMENTE (0)")
+            self.lbl_comp_diff.setStyleSheet("font-size: 14px; font-weight: 700; color: #c084fc;")
+            self.lbl_comic_badge.setText("PRÓXIMAMENTE / 0 ENLACES")
+            self.lbl_comic_badge.setProperty("class", "badge-cyan")
+            self.lbl_comp_summary_title.setText("Aporte anunciado como 'Próximamente'")
+            self.lbl_comp_summary_desc.setText("El post existe en CRG pero aún no contiene enlaces eD2K para descargar.")
+        elif diff > 0:
             self.lbl_comp_diff.setText(f"➔  +{diff} NUEVOS")
             self.lbl_comp_diff.setStyleSheet("font-size: 14px; font-weight: 700; color: #fbbf24;")
             self.lbl_comic_badge.setText("ACTUALIZACIÓN DISPONIBLE")
