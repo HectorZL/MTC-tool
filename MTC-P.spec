@@ -14,14 +14,38 @@ hiddenimports = [
     'PyQt6.QtWidgets',
     'pydantic',
     'rich',
+    'fastapi',
+    'uvicorn',
+    'jinja2',
+    'bs4',
+    'core',
+    'utils',
+    'modules',
+    'modules.crg',
+    'modules.crg.scraper',
+    'modules.crg.parser',
+    'modules.crg.models',
+    'modules.discord',
+    'modules.discord.scraper',
+    'modules.discord.parser',
+    'modules.discord.session',
+    'modules.discord.models',
+    'modules.emule',
+    'modules.emule.manager',
+    'modules.emule.installer',
+    'modules.comparator',
+    'modules.comparator.comparator',
 ]
 
 # Recolectar datos y módulos de paquetes críticos
-for pkg in ['playwright', 'PyQt6']:
-    pkg_datas, pkg_binaries, pkg_hidden = collect_all(pkg)
-    datas.extend(pkg_datas)
-    binaries.extend(pkg_binaries)
-    hiddenimports.extend(pkg_hidden)
+for pkg in ['playwright', 'PyQt6', 'fastapi', 'uvicorn', 'rich', 'jinja2']:
+    try:
+        pkg_datas, pkg_binaries, pkg_hidden = collect_all(pkg)
+        datas.extend(pkg_datas)
+        binaries.extend(pkg_binaries)
+        hiddenimports.extend(pkg_hidden)
+    except Exception:
+        pass
 
 a = Analysis(
     ['cli.py'],
