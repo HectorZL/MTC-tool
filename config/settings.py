@@ -38,7 +38,7 @@ class Settings:
     # URLs de La Mansión del CRG
     BASE_URL: str = "http://lamansion-crg.net"
     FORUM_URL: str = "http://lamansion-crg.net/forum"
-    LOGIN_URL: str = "http://lamansion-crg.net/forum/index.php?act=Login&CODE=01"
+    LOGIN_URL: str = "http://lamansion-crg.net/forum/index.php?act=Login"
     SEARCH_URL: str = "http://lamansion-crg.net/forum/index.php?act=Search"
     QUICK_SEARCH_URL: str = "http://lamansion-crg.net/forum/index.php?act=Search&CODE=br"
     
