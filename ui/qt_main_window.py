@@ -499,6 +499,15 @@ class MTCMainWindow(QMainWindow):
             QMessageBox.information(self, "Búsqueda", "Escribe el nombre del cómic que deseas buscar.")
             return
 
+        if not settings.CRG_USERNAME or not settings.CRG_PASSWORD:
+            QMessageBox.warning(
+                self,
+                "Autenticación Requerida",
+                "⚠️ Debes configurar tus credenciales de La Mansión del CRG para poder buscar cómics.\n\nSe abrirá el Centro de Cuentas para que las configures."
+            )
+            self._open_auth_window()
+            return
+
         self.btn_search.setEnabled(False)
         self.btn_search.setText("Buscando...")
         self.statusBar().showMessage(f"Buscando '{query}' en CRG...")
@@ -795,6 +804,12 @@ class MTCMainWindow(QMainWindow):
         else:
             subprocess.Popen(["xdg-open", folder_str])
         self.statusBar().showMessage(f"Carpeta Incoming: {folder_str}")
+
+    def _open_crg_url(self):
+        if self.current_comic_data and self.current_comic_data.get("post"):
+            url = self.current_comic_data["post"].get("url")
+            if url:
+                QDesktopServices.openUrl(QUrl(url))
 
     def _open_logs_window(self):
         if self.logs_window is None:

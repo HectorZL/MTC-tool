@@ -73,6 +73,13 @@ def api_discord_search(req: DiscordSearchRequest):
     if not query:
         raise HTTPException(status_code=400, detail="La consulta no puede estar vacía.")
 
+    if not DiscordSessionManager.is_session_saved() and not settings.DISCORD_EMAIL:
+        return JSONResponse(status_code=401, content={
+            "success": False,
+            "error": "discord_auth_required",
+            "message": "No hay sesión activa de Discord guardada. Por favor inicia sesión primero en Cuentas."
+        })
+
     logger.info(f"UI Discord Search Request: '{query}'")
     try:
         with DiscordScraper() as scraper:
@@ -88,6 +95,13 @@ def api_search(req: SearchRequest):
     query = req.query.strip()
     if not query:
         raise HTTPException(status_code=400, detail="La consulta no puede estar vacía.")
+
+    if not settings.CRG_USERNAME or not settings.CRG_PASSWORD:
+        return JSONResponse(status_code=401, content={
+            "success": False,
+            "error": "crg_auth_required",
+            "message": "Debes configurar tu usuario y contraseña de La Mansión del CRG en la sección de Cuentas para poder buscar."
+        })
 
     logger.info(f"UI Search Request: '{query}'")
     try:

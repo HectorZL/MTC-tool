@@ -72,6 +72,16 @@ def handle_discord_search(args):
         console.print("[bold red]Debes ingresar un término de búsqueda.[/bold red]")
         return
 
+    if not DiscordSessionManager.is_session_saved() and not settings.DISCORD_EMAIL:
+        console.print(Panel(
+            "[bold red]❌ Error de Sesión en Discord[/bold red]\n\n"
+            "No tienes una sesión activa guardada de Discord.\n"
+            "Ejecuta: [bold cyan]python cli.py discord-login[/bold cyan] para iniciar sesión con tu cuenta y 2FA.",
+            title="Autenticación Requerida",
+            border_style="red"
+        ))
+        return
+
     with DiscordScraper() as scraper:
         res = scraper.search_comic_in_server(query, server_name=args.server)
         if args.json:
@@ -99,6 +109,18 @@ def handle_search(args):
     query = " ".join(args.query).strip()
     if not query:
         console.print("[bold red]Debes ingresar un término de búsqueda.[/bold red]")
+        return
+
+    if not settings.CRG_USERNAME or not settings.CRG_PASSWORD:
+        console.print(Panel(
+            "[bold red]❌ Error de Credenciales en CRG[/bold red]\n\n"
+            "Debes configurar tu usuario y contraseña de La Mansión del CRG en el archivo .env:\n"
+            "  CRG_USERNAME=tu_usuario\n"
+            "  CRG_PASSWORD=tu_contraseña\n\n"
+            "O configúralas en la interfaz gráfica ejecutando [bold cyan]python cli.py ui[/bold cyan].",
+            title="Autenticación Requerida",
+            border_style="red"
+        ))
         return
 
     with CRGScraper() as scraper:
@@ -182,8 +204,19 @@ def handle_compare(args):
     origin_count = args.origin_count
     discord_result = None
 
+    if not settings.CRG_USERNAME or not settings.CRG_PASSWORD:
+        console.print(Panel(
+            "[bold red]❌ Error de Credenciales en CRG[/bold red]\n\n"
+            "Debes configurar tus credenciales de La Mansión del CRG en el archivo .env:\n"
+            "  CRG_USERNAME=tu_usuario\n"
+            "  CRG_PASSWORD=tu_contraseña",
+            title="Autenticación Requerida",
+            border_style="red"
+        ))
+        return
+
     # Si se pide consultar Discord o no se especificó un conteo manual
-    if args.use_discord or (origin_count is None and (settings.DISCORD_EMAIL or settings.DISCORD_SESSION_FILE.exists())):
+    if args.use_discord or (origin_count is None and (settings.DISCORD_EMAIL or DiscordSessionManager.is_session_saved())):
         console.print(f"[bold cyan]Consultando post en Discord ({settings.DISCORD_SERVER_NAME})...[/bold cyan]")
         try:
             with DiscordScraper() as d_scraper:

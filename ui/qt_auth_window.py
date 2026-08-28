@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (
     QMessageBox, QProgressBar
 )
 from config.settings import settings
-from modules.crg.session import session_manager as crg_session
+from core.session import SessionManager as crg_session
 from modules.discord.session import DiscordSessionManager
 from core.browser import BrowserManager
 from utils.logger import logger

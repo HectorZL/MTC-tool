@@ -1,11 +1,12 @@
 import time
 import urllib.request
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from PyQt6.QtCore import QThread, pyqtSignal
 from PyQt6.QtGui import QPixmap, QImage
 
 from modules.crg.scraper import CRGScraper
 from modules.discord.scraper import DiscordScraper
+from modules.discord.session import DiscordSessionManager
 from modules.comparator.comparator import comparator
 from modules.emule.manager import emule_manager
 from config.settings import settings
@@ -30,14 +31,17 @@ class CRGSearchWorker(QThread):
 
             # Si se solicita consultar Discord o no hay conteo previo
             if self.use_discord and (origin_count is None or origin_count == 0):
-                self.status_message.emit(f"Consultando post en Discord ({settings.DISCORD_SERVER_NAME})...")
-                try:
-                    with DiscordScraper() as d_scraper:
-                        discord_result = d_scraper.search_comic_in_server(self.query)
-                        if discord_result.found and discord_result.issue_info.total_count > 0:
-                            origin_count = discord_result.issue_info.total_count
-                except Exception as ex:
-                    logger.debug(f"Nota en consulta Discord Qt: {ex}")
+                if DiscordSessionManager.is_session_saved() or settings.DISCORD_EMAIL:
+                    self.status_message.emit(f"Consultando post en Discord ({settings.DISCORD_SERVER_NAME})...")
+                    try:
+                        with DiscordScraper() as d_scraper:
+                            discord_result = d_scraper.search_comic_in_server(self.query)
+                            if discord_result.found and discord_result.issue_info.total_count > 0:
+                                origin_count = discord_result.issue_info.total_count
+                    except Exception as ex:
+                        logger.debug(f"Nota en consulta Discord Qt: {ex}")
+                else:
+                    logger.info("Consulta a Discord omitida: no hay sesión activa guardada.")
 
             self.status_message.emit(f"Buscando '{self.query}' en La Mansión del CRG...")
             with CRGScraper() as scraper:
