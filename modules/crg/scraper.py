@@ -1,3 +1,4 @@
+import re
 from typing import List, Optional, Dict
 from playwright.sync_api import Page
 from config.settings import settings
@@ -142,11 +143,14 @@ class CRGScraper:
     def get_post_details(self, topic_url: str) -> Optional[ComicPostDetails]:
         """
         Navega a un tema específico y extrae sus detalles completos (elinks, imágenes, texto),
-        incluyendo todas las páginas de respuestas para capturar aportes frescos, tomos nuevos y resubidas.
+        incluyendo todas las páginas de respuestas del mismo hilo para capturar aportes frescos.
         """
         logger.info(f"Extrayendo contenido y enlaces frescos de: {topic_url}")
         if not SessionManager.ensure_authenticated(self.browser_mgr):
             return None
+
+        topic_match = re.search(r"showtopic=(\d+)", topic_url)
+        current_topic_id = topic_match.group(1) if topic_match else None
 
         page = self.browser_mgr.new_page(use_saved_session=True)
         try:
@@ -155,36 +159,57 @@ class CRGScraper:
             html_content = page.content()
             post_details = CRGParser.parse_post_details(html_content, topic_url)
 
-            # Buscar si el hilo tiene más páginas (&st=20, &st=40, etc.)
-            pagination_links = []
-            page_elements = page.locator("a[href*='showtopic='][href*='st=']").all()
-            for p_elem in page_elements:
-                try:
-                    href = p_elem.get_attribute("href")
-                    if href and href not in pagination_links and href != topic_url:
-                        pagination_links.append(href)
-                except Exception:
-                    pass
-
-            # Si hay páginas secundarias con aportes recientes, raspar las páginas adicionales (hasta 4 páginas extra)
-            if pagination_links and post_details:
-                logger.info(f"Hilo multi-página detectado ({len(pagination_links)} páginas adicionales). Escaneando aportes recientes...")
-                for extra_page_url in pagination_links[:4]:
+            # Buscar si el hilo tiene más páginas del MISMO topic_id (&st=30, &st=60, etc.)
+            pagination_st_offsets = set()
+            if current_topic_id:
+                # Buscar enlaces en la barra de paginación del foro (.pagelink, .pagelinklast, .pagelinks)
+                page_elements = page.locator(".pagelink a, .pagelinklast a, .pagelinks a, div.pagination a, a[href*='showtopic=" + current_topic_id + "&']").all()
+                for p_elem in page_elements:
                     try:
-                        clean_extra_url = CRGParser.clean_topic_url(extra_page_url)
-                        page.goto(clean_extra_url, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
+                        href = p_elem.get_attribute("href") or ""
+                        st_match = re.search(rf"showtopic={current_topic_id}&(?:amp;)?st=(\d+)", href)
+                        if st_match:
+                            st_val = int(st_match.group(1))
+                            if st_val > 0:
+                                pagination_st_offsets.add(st_val)
+                    except Exception:
+                        pass
+
+            # Si hay páginas secundarias del mismo hilo, rasparlas en orden
+            if pagination_st_offsets and post_details and current_topic_id:
+                sorted_offsets = sorted(pagination_st_offsets)[:6]
+                logger.info(f"Hilo multi-página detectado ({len(sorted_offsets)} páginas adicionales del tema {current_topic_id}). Escaneando aportes...")
+                
+                # Conjunto de hashes existentes para no duplicar
+                seen_hashes = set()
+                for elink in post_details.elinks:
+                    h_m = re.search(r"ed2k://\|file\|[^|]+\|\d+\|([a-fA-F0-9]{32})", elink)
+                    if h_m:
+                        seen_hashes.add(h_m.group(1).upper())
+
+                for st_val in sorted_offsets:
+                    try:
+                        extra_page_url = f"http://lamansion-crg.net/forum/index.php?showtopic={current_topic_id}&st={st_val}"
+                        page.goto(extra_page_url, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
                         extra_html = page.content()
-                        extra_details = CRGParser.parse_post_details(extra_html, clean_extra_url)
+                        extra_details = CRGParser.parse_post_details(extra_html, extra_page_url)
                         if extra_details:
-                            # Añadir nuevos elinks no duplicados
                             for elink in extra_details.elinks:
-                                if elink not in post_details.elinks:
-                                    post_details.elinks.append(elink)
+                                h_m = re.search(r"ed2k://\|file\|[^|]+\|\d+\|([a-fA-F0-9]{32})", elink)
+                                if h_m:
+                                    fhash = h_m.group(1).upper()
+                                    if fhash not in seen_hashes:
+                                        seen_hashes.add(fhash)
+                                        post_details.elinks.append(elink)
+                                else:
+                                    if elink not in post_details.elinks:
+                                        post_details.elinks.append(elink)
+
                             for ext in extra_details.external_links:
                                 if ext not in post_details.external_links:
                                     post_details.external_links.append(ext)
                     except Exception as e:
-                        logger.debug(f"Error escaneando página adicional {extra_page_url}: {e}")
+                        logger.debug(f"Error escaneando página st={st_val} del tema {current_topic_id}: {e}")
 
             logger.info(f"Extracción finalizada: {len(post_details.elinks if post_details else [])} enlaces eD2K obtenidos.")
             return post_details

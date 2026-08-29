@@ -13,7 +13,7 @@ class CRGParser:
     IGNORED_TOPIC_IDS = {"110414", "109282", "32666", "30202", "32667"}
 
     @staticmethod
-    def clean_topic_url(raw_url: str) -> str:
+    def clean_topic_url(raw_url: str, keep_st: bool = False) -> str:
         """Limpia parámetros de sesión, highlights o vistas secundarias de la URL."""
         if raw_url.startswith("/"):
             url = f"http://lamansion-crg.net{raw_url}"
@@ -22,10 +22,15 @@ class CRGParser:
         else:
             url = raw_url
 
-        # Extraer ID principal de showtopic
+        # Extraer ID principal de showtopic y opcionalmente st (paginación)
         match = re.search(r"showtopic=(\d+)", url)
         if match:
-            return f"http://lamansion-crg.net/forum/index.php?showtopic={match.group(1)}"
+            topic_id = match.group(1)
+            if keep_st:
+                st_match = re.search(r"[?&](?:amp;)?st=(\d+)", url)
+                if st_match:
+                    return f"http://lamansion-crg.net/forum/index.php?showtopic={topic_id}&st={st_match.group(1)}"
+            return f"http://lamansion-crg.net/forum/index.php?showtopic={topic_id}"
         return url
 
     @staticmethod
@@ -116,10 +121,15 @@ class CRGParser:
     @staticmethod
     def parse_post_details(html_content: str, topic_url: str) -> ComicPostDetails:
         """
-        Extrae los detalles específicos de un post (elinks de eMule, portada, texto).
+        Extrae los detalles específicos de un post (elinks de eMule, portada, texto),
+        eliminando firmas de usuario para evitar enlaces no relacionados.
         """
         soup = BeautifulSoup(html_content, "html.parser")
         
+        # Eliminar todas las firmas de los usuarios para evitar capturar enlaces ajenos
+        for sig in soup.find_all(class_=re.compile(r"signature|sig", re.IGNORECASE)):
+            sig.decompose()
+
         # Título
         title = ""
         title_tag = soup.find("title")
@@ -128,15 +138,32 @@ class CRGParser:
             
         # Extraer enlaces ed2k://
         elinks = []
+        seen_hashes = set()
+
+        def add_elink(link_str: str):
+            if not link_str or not link_str.strip():
+                return
+            clean_l = link_str.strip()
+            # Extraer hash eD2K si está presente para deduplicar con precisión
+            hash_match = re.search(r"ed2k://\|file\|[^|]+\|\d+\|([a-fA-F0-9]{32})", clean_l)
+            if hash_match:
+                h = hash_match.group(1).upper()
+                if h not in seen_hashes:
+                    seen_hashes.add(h)
+                    elinks.append(clean_l)
+            else:
+                if clean_l not in elinks:
+                    elinks.append(clean_l)
+
         for a in soup.find_all("a", href=re.compile(r"^ed2k://", re.IGNORECASE)):
             href = a.get("href")
-            if href and href not in elinks:
-                elinks.append(href)
+            if href:
+                add_elink(href)
 
-        # Buscar elinks en texto plano o atributos onclick/copyToClipboard
-        for text_match in re.findall(r"ed2k://\|file\|[^|\s\"'<>]+\|\d+\|[a-fA-F0-9]{32}\|/?", html_content):
-            if text_match not in elinks:
-                elinks.append(text_match)
+        # Buscar elinks en texto plano o atributos onclick/copyToClipboard dentro de los cuerpos de mensajes
+        clean_soup_html = str(soup)
+        for text_match in re.findall(r"ed2k://\|file\|[^|\s\"'<>]+\|\d+\|[a-fA-F0-9]{32}\|/?", clean_soup_html):
+            add_elink(text_match)
 
         # Enlaces externos (Mega, Drive, Mediafire, etc.)
         external_links = []
@@ -144,7 +171,7 @@ class CRGParser:
             r"https?://(?:mega\.nz|drive\.google\.com|mediafire\.com|1fichier\.com|pixeldrain\.com)/[^\s\"'<>]+",
             re.IGNORECASE
         )
-        for link in ext_patterns.findall(html_content):
+        for link in ext_patterns.findall(clean_soup_html):
             if link not in external_links:
                 external_links.append(link)
 
