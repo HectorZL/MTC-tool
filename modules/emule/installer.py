@@ -158,7 +158,7 @@ class EMuleInstaller:
         overrides = {
             "AppVersion": "0.72a x64",
             "Nick": "MTC-P_AutoDownloader",
-            "UsePublicUserDirectories": "2",
+            "UsePublicUserDirectories": "0",
             "IncomingFiles": inc_str,
             "TemporaryFiles": temp_str,
             "IncomingDir": inc_str + "\\",

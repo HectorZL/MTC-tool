@@ -188,26 +188,34 @@ class EMuleManager:
         except Exception:
             pass
 
-        # Iniciar eMule minimizado a la bandeja del sistema (System Tray) con auto-conexión
+        # Iniciar eMule conectado en segundo plano (preferences.ini ya tiene StartMinimized=1 y MinToTray=1)
         try:
-            startupinfo = None
-            flags = subprocess.DETACHED_PROCESS if os.name == "nt" else 0
-            if os.name == "nt":
-                startupinfo = subprocess.STARTUPINFO()
-                startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-                startupinfo.wShowWindow = 6 # SW_MINIMIZE (minimizado en bandeja del sistema)
-
             subprocess.Popen(
-                [self.emule_exe_path, "/AutoConnect"],
-                cwd=str(self.emule_dir),
-                startupinfo=startupinfo,
-                creationflags=flags
+                [self.emule_exe_path],
+                cwd=str(self.emule_dir)
             )
-            logger.info("Motor eMule iniciado conectado y minimizado en la bandeja del sistema (System Tray).")
+            logger.info("Motor eMule iniciado conectado y disponible en la bandeja del sistema (System Tray).")
             time.sleep(1.0)
             return True
         except Exception as e:
-            logger.error(f"Error iniciando eMule en segundo plano: {e}")
+            logger.error(f"Error iniciando eMule: {e}")
+            return False
+
+    def open_emule_gui(self) -> bool:
+        """Abre o restaura la ventana gráfica clásica de eMule en primer plano."""
+        if not self.is_engine_ready():
+            return False
+        
+        self.update_dynamic_paths()
+        try:
+            subprocess.Popen(
+                [self.emule_exe_path],
+                cwd=str(self.emule_dir)
+            )
+            logger.info("Ventana de eMule Portable abierta.")
+            return True
+        except Exception as e:
+            logger.error(f"Error abriendo ventana de eMule: {e}")
             return False
 
     def send_links(self, links: List[str], method: str = "silent", comic_title: str = "batch") -> Dict[str, Any]:

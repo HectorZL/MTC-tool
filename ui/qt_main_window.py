@@ -507,7 +507,26 @@ class MTCMainWindow(QMainWindow):
         transfers_header.addWidget(lbl_transfers_title)
         transfers_header.addStretch()
 
-        btn_open_inc = QPushButton("📁 Abrir Carpeta de Descargas Incoming")
+        btn_open_emule_gui = QPushButton("🖥️ Abrir Ventana de eMule")
+        btn_open_emule_gui.setStyleSheet("""
+            QPushButton {
+                background: rgba(6, 182, 212, 0.2);
+                border: 1px solid #06b6d4;
+                color: #22d3ee;
+                font-weight: 700;
+                font-size: 12px;
+                padding: 6px 12px;
+                border-radius: 6px;
+            }
+            QPushButton:hover {
+                background: rgba(6, 182, 212, 0.35);
+            }
+        """)
+        btn_open_emule_gui.setToolTip("Abrir la interfaz gráfica nativa de eMule Portable")
+        btn_open_emule_gui.clicked.connect(self._open_emule_window)
+        transfers_header.addWidget(btn_open_emule_gui)
+
+        btn_open_inc = QPushButton("📁 Abrir Carpeta Incoming")
         btn_open_inc.setProperty("class", "btn-primary")
         btn_open_inc.clicked.connect(self._open_incoming_folder)
         transfers_header.addWidget(btn_open_inc)
@@ -832,11 +851,9 @@ class MTCMainWindow(QMainWindow):
         self.monitor_worker.start()
 
     def _toggle_or_ensure_emule(self):
-        active = emule_manager.ensure_daemon_running()
-        if active:
-            self.statusBar().showMessage("⚡ Motor eMule verificado y activo en segundo plano (2000 conexiones).")
-        else:
-            self.statusBar().showMessage("⚠️ No se pudo iniciar eMule.")
+        emule_manager.ensure_daemon_running()
+        emule_manager.open_emule_gui()
+        self.statusBar().showMessage("⚡ Ventana de eMule Portable abierta (Auto-conectado y activo).")
 
     @pyqtSlot(dict)
     def _on_transfers_status_updated(self, data: dict):
@@ -901,6 +918,13 @@ class MTCMainWindow(QMainWindow):
                 subprocess.Popen(["explorer.exe", folder_str])
         else:
             subprocess.Popen(["xdg-open", folder_str])
+
+    def _open_emule_window(self):
+        success = emule_manager.open_emule_gui()
+        if success:
+            self.statusBar().showMessage("Abierta la ventana gráfica de eMule Portable.")
+        else:
+            QMessageBox.warning(self, "eMule Portable", "No se pudo abrir la ventana de eMule.")
         self.statusBar().showMessage(f"Carpeta Incoming: {folder_str}")
 
     def _open_crg_url(self):
