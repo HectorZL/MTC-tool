@@ -29,6 +29,10 @@
             </div>
 
             <div class="system-status-pills">
+                <button id="btn-open-bank-modal" class="btn-nav-action" style="border-color: #a855f7; color: #d8b4fe;" title="Banco de Búsqueda y Diccionario de Cómics">
+                    <i class="fa-solid fa-book-bookmark text-purple"></i>
+                    <span>Banco de Búsqueda</span>
+                </button>
                 <button id="btn-open-emule-modal" class="btn-nav-action btn-nav-emule" title="Abrir Monitor de Transferencias de eMule en Vivo">
                     <i class="fa-solid fa-chart-line text-cyan"></i>
                     <span>Ver eMule (Descargas)</span>
@@ -61,7 +65,7 @@
                     type="text" 
                     id="search-input" 
                     class="search-input" 
-                    placeholder="Escribe el cómic a buscar en CRG (ej: 'Absolute Wonder Woman', 'The Boy Wonder', 'Batman')..."
+                    placeholder="Escribe el cómic a buscar en CRG (ej: 'Lobezno', 'Absolute Wonder Woman', 'Batman')..."
                     autocomplete="off"
                     spellcheck="false"
                 >
@@ -73,14 +77,21 @@
                 </div>
             </div>
 
+            <!-- Hint de Alias Inteligente Detectado -->
+            <div id="search-alias-chip" style="display: none; margin-top: 6px; padding: 6px 12px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; font-size: 12px; color: #38bdf8;">
+                <i class="fa-solid fa-lightbulb" style="margin-right: 6px; color: #fbbf24;"></i>
+                <span id="search-alias-text"></span>
+            </div>
+
             <!-- Quick Suggestions -->
             <div class="quick-tags">
                 <span class="tag-label"><i class="fa-solid fa-fire"></i> Rápidos:</span>
+                <button class="tag-btn" data-query="Lobezno">Lobezno</button>
                 <button class="tag-btn" data-query="Absolute Wonder Woman">Absolute Wonder Woman</button>
                 <button class="tag-btn" data-query="The Boy Wonder">The Boy Wonder</button>
                 <button class="tag-btn" data-query="Ultimate Spider-Man">Ultimate Spider-Man</button>
                 <button class="tag-btn" data-query="Batman La Broma Asesina">Batman La Broma Asesina</button>
-                <button class="tag-btn" data-query="Crisis en Tierras Infinitas">Crisis en Tierras Infinitas</button>
+                <button class="tag-btn" data-query="Patrulla X Dinastía de M">Patrulla X Dinastía de M</button>
             </div>
         </section>
 
@@ -263,6 +274,91 @@
                     <!-- Vista 2: Completadas -->
                     <div id="downloads-completed-container" class="downloads-list" style="display: none;">
                         <!-- Llenado dinámico -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Banco de Búsqueda y Diccionario de Cómics -->
+        <div id="search-bank-modal" class="modal-overlay" style="display: none;">
+            <div class="modal-card" style="max-width: 850px; width: 90%;">
+                <div class="modal-header">
+                    <div class="modal-title-area">
+                        <div class="modal-title-icon" style="background: rgba(168, 85, 247, 0.2); border-color: #a855f7;">
+                            <i class="fa-solid fa-book-bookmark text-purple"></i>
+                        </div>
+                        <div>
+                            <h2>Banco de Búsqueda & Diccionario de Cómics</h2>
+                            <p class="modal-subtitle">Traducción de alias (Lobezno ⟷ Wolverine), eventos y búsqueda web</p>
+                        </div>
+                    </div>
+                    <div class="modal-header-actions">
+                        <button id="btn-close-bank-modal" class="btn-icon" title="Cerrar ventana">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modal Sub-Header Tabs -->
+                <div class="modal-tabs-bar">
+                    <button id="bank-tab-dict" class="modal-tab active">
+                        <i class="fa-solid fa-book text-purple"></i>
+                        <span>Diccionario Local</span>
+                    </button>
+                    <button id="bank-tab-web" class="modal-tab">
+                        <i class="fa-solid fa-globe text-cyan"></i>
+                        <span>Búsqueda Web Online</span>
+                    </button>
+                    <button id="bank-tab-tester" class="modal-tab">
+                        <i class="fa-solid fa-bolt text-amber"></i>
+                        <span>Probador de Expansiones</span>
+                    </button>
+                </div>
+
+                <div class="modal-body" style="padding: 16px;">
+                    <!-- Vista 1: Diccionario Local -->
+                    <div id="bank-view-dict">
+                        <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                            <input type="text" id="bank-filter-input" class="search-input" style="flex: 1; height: 38px;" placeholder="Filtrar por personaje o alias (ej: Lobezno, Spiderman)...">
+                            <select id="bank-filter-type" style="background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 0 12px;">
+                                <option value="">Todos los tipos</option>
+                                <option value="character">Personajes</option>
+                                <option value="event">Eventos / Sagas</option>
+                                <option value="team">Equipos</option>
+                                <option value="imprint">Líneas / Imprints</option>
+                            </select>
+                        </div>
+                        <div id="bank-entities-list" style="max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+                            <!-- Llenado dinámico -->
+                        </div>
+                    </div>
+
+                    <!-- Vista 2: Búsqueda Web Online -->
+                    <div id="bank-view-web" style="display: none;">
+                        <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 12px;">
+                            Consulta Wikipedia ES/EN y bases abiertas para descubrir alias y traducciones de personajes o eventos poco comunes.
+                        </p>
+                        <div style="display: flex; gap: 10px; margin-bottom: 14px;">
+                            <input type="text" id="bank-web-query-input" class="search-input" style="flex: 1; height: 40px;" placeholder="Término a buscar en la web (ej: Masacre, El Castigador, Moon Knight)...">
+                            <button id="btn-bank-web-search" class="btn-primary" style="padding: 0 16px; height: 40px;">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <span>Buscar Online</span>
+                            </button>
+                        </div>
+                        <div id="bank-web-result" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; min-height: 120px; font-size: 13px; color: var(--text-main); white-space: pre-wrap;">
+Escribe un término y pulsa Buscar Online.
+                        </div>
+                    </div>
+
+                    <!-- Vista 3: Probador de Expansiones -->
+                    <div id="bank-view-tester" style="display: none;">
+                        <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 12px;">
+                            Escribe una consulta de búsqueda compuesta para ver cómo se transforma en variantes para CRG y Discord.
+                        </p>
+                        <input type="text" id="bank-test-input" class="search-input" style="width: 100%; height: 40px; margin-bottom: 12px;" placeholder="Consulta compuesta (ej: lobezno arma x, patrulla x dinastia de m)...">
+                        <div id="bank-test-result" style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; font-family: monospace; font-size: 13px; color: #38bdf8; min-height: 120px; white-space: pre-wrap;">
+Escribe una consulta para probar las expansiones automáticas.
+                        </div>
                     </div>
                 </div>
             </div>

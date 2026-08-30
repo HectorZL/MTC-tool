@@ -19,6 +19,8 @@ from ui.qt_theme import QT_STYLESHEET
 from ui.qt_workers import CRGSearchWorker, ImageLoaderWorker, DownloadMonitorWorker
 from ui.qt_logs_window import MTCLogsWindow
 from ui.qt_auth_window import MTCAuthWindow
+from ui.qt_search_bank_window import MTCSearchBankWindow
+from modules.search_bank.alias_bank import search_bank
 from modules.emule.manager import emule_manager
 from modules.emule.installer import emule_installer
 from utils.logger import logger
@@ -40,6 +42,7 @@ class MTCMainWindow(QMainWindow):
         # Ventanas Secundarias
         self.logs_window: Optional[MTCLogsWindow] = None
         self.auth_window: Optional[MTCAuthWindow] = None
+        self.bank_window: Optional[MTCSearchBankWindow] = None
 
         # Hilos secundarios
         self.search_worker: Optional[CRGSearchWorker] = None
@@ -64,31 +67,35 @@ class MTCMainWindow(QMainWindow):
         nav_frame.setObjectName("TopNav")
         nav_frame.setStyleSheet("""
             QFrame#TopNav {
-                background: rgba(15, 23, 42, 0.85);
+                background: rgba(15, 23, 42, 0.9);
                 border: 1px solid rgba(255, 255, 255, 0.08);
-                border-radius: 12px;
-                padding: 10px 16px;
+                border-radius: 10px;
+                padding: 6px 12px;
             }
         """)
         nav_layout = QHBoxLayout(nav_frame)
-        nav_layout.setContentsMargins(12, 6, 12, 6)
+        nav_layout.setContentsMargins(8, 4, 8, 4)
+        nav_layout.setSpacing(6)
 
         # Logo y Título
         logo_layout = QHBoxLayout()
+        logo_layout.setSpacing(8)
         lbl_logo_icon = QLabel("📖")
         lbl_logo_icon.setStyleSheet("""
             background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #6366f1, stop:1 #8b5cf6);
-            border-radius: 8px;
-            padding: 6px 10px;
-            font-size: 18px;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 16px;
         """)
         logo_layout.addWidget(lbl_logo_icon)
 
         title_vbox = QVBoxLayout()
+        title_vbox.setSpacing(1)
         lbl_app_title = QLabel("MTC-P HUB")
-        lbl_app_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #ffffff;")
-        lbl_app_sub = QLabel("Gestor Automático de Cómics & eMule")
-        lbl_app_sub.setStyleSheet("font-size: 11px; color: #94a3b8;")
+        lbl_app_title.setStyleSheet("font-size: 16px; font-weight: 800; color: #ffffff;")
+        lbl_app_title.setMinimumWidth(95)
+        lbl_app_sub = QLabel("Cómics & eMule")
+        lbl_app_sub.setStyleSheet("font-size: 10px; color: #94a3b8;")
         title_vbox.addWidget(lbl_app_title)
         title_vbox.addWidget(lbl_app_sub)
         logo_layout.addLayout(title_vbox)
@@ -97,53 +104,113 @@ class MTCMainWindow(QMainWindow):
         nav_layout.addStretch()
 
         # Botones de Acción en Cabecera
-        btn_auth = QPushButton("🔐 Cuentas & Login")
+        btn_bank = QPushButton("📚 Banco de Alias")
+        btn_bank.setToolTip("Abrir el Banco de Búsqueda, Diccionario de Cómics y Búsqueda Web de Alias")
+        btn_bank.setStyleSheet("""
+            QPushButton {
+                background: rgba(168, 85, 247, 0.2);
+                border: 1px solid #a855f7;
+                color: #d8b4fe;
+                font-weight: 700;
+                font-size: 11px;
+                padding: 5px 9px;
+                border-radius: 6px;
+            }
+            QPushButton:hover {
+                background: rgba(168, 85, 247, 0.35);
+            }
+        """)
+        btn_bank.clicked.connect(self._open_bank_window)
+        nav_layout.addWidget(btn_bank)
+
+        btn_auth = QPushButton("🔐 Cuentas")
+        btn_auth.setToolTip("Configurar o probar accesos a La Mansión del CRG y Discord")
         btn_auth.setStyleSheet("""
-            background: rgba(99, 102, 241, 0.2);
-            border: 1px solid #6366f1;
-            color: #a5b4fc;
-            font-weight: 700;
-            padding: 6px 12px;
-            border-radius: 6px;
+            QPushButton {
+                background: rgba(99, 102, 241, 0.2);
+                border: 1px solid #6366f1;
+                color: #a5b4fc;
+                font-weight: 700;
+                font-size: 11px;
+                padding: 5px 9px;
+                border-radius: 6px;
+            }
+            QPushButton:hover {
+                background: rgba(99, 102, 241, 0.35);
+            }
         """)
         btn_auth.clicked.connect(self._open_auth_window)
         nav_layout.addWidget(btn_auth)
 
-        btn_logs = QPushButton("📜 Consola de Logs")
+        btn_logs = QPushButton("📜 Logs")
+        btn_logs.setToolTip("Abrir la Consola de Logs del Sistema en Vivo")
         btn_logs.setStyleSheet("""
-            background: rgba(148, 163, 184, 0.15);
-            border: 1px solid #64748b;
-            color: #cbd5e1;
-            font-weight: 700;
-            padding: 6px 12px;
-            border-radius: 6px;
+            QPushButton {
+                background: rgba(148, 163, 184, 0.15);
+                border: 1px solid #64748b;
+                color: #cbd5e1;
+                font-weight: 700;
+                font-size: 11px;
+                padding: 5px 9px;
+                border-radius: 6px;
+            }
+            QPushButton:hover {
+                background: rgba(148, 163, 184, 0.3);
+            }
         """)
         btn_logs.clicked.connect(self._open_logs_window)
         nav_layout.addWidget(btn_logs)
 
-        self.btn_view_emule = QPushButton("⚡ Ver eMule (Descargas) [0]")
+        self.btn_view_emule = QPushButton("⚡ eMule [0]")
+        self.btn_view_emule.setToolTip("Ver y gestionar transferencias activas y completadas de eMule")
         self.btn_view_emule.setProperty("class", "btn-emule")
+        self.btn_view_emule.setStyleSheet("""
+            QPushButton {
+                font-size: 11px;
+                font-weight: 700;
+                padding: 5px 9px;
+                border-radius: 6px;
+            }
+        """)
         self.btn_view_emule.clicked.connect(self._switch_to_transfers_tab)
         nav_layout.addWidget(self.btn_view_emule)
 
-        btn_open_folder = QPushButton("📁 Carpeta Incoming")
+        btn_open_folder = QPushButton("📁 Incoming")
+        btn_open_folder.setToolTip("Abrir la carpeta Incoming donde se guardan los cómics descargados")
+        btn_open_folder.setStyleSheet("""
+            QPushButton {
+                background: rgba(30, 41, 59, 0.8);
+                border: 1px solid #475569;
+                color: #e2e8f0;
+                font-size: 11px;
+                font-weight: 600;
+                padding: 5px 9px;
+                border-radius: 6px;
+            }
+            QPushButton:hover {
+                background: rgba(51, 65, 85, 0.9);
+            }
+        """)
         btn_open_folder.clicked.connect(self._open_incoming_folder)
         nav_layout.addWidget(btn_open_folder)
 
         # Status Pills
-        lbl_stealth = QLabel("🟢 Edge Stealth")
+        lbl_stealth = QLabel("🟢 Stealth")
+        lbl_stealth.setToolTip("Motor Edge Stealth Autónomo")
         lbl_stealth.setProperty("class", "badge-emerald")
+        lbl_stealth.setStyleSheet("font-size: 10px; font-weight: 700; padding: 4px 7px;")
         nav_layout.addWidget(lbl_stealth)
 
-        self.btn_engine = QPushButton("⚡ eMule Engine: Activo")
+        self.btn_engine = QPushButton("⚡ Motor Activo")
+        self.btn_engine.setToolTip("Estado del motor eMule Portable")
         self.btn_engine.setStyleSheet("""
             background: rgba(6, 182, 212, 0.15);
             border: 1px solid #06b6d4;
             border-radius: 6px;
             color: #22d3ee;
-            font-size: 11px;
+            font-size: 10px;
             font-weight: 700;
-            padding: 4px 10px;
+            padding: 4px 7px;
         """)
         self.btn_engine.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_engine.clicked.connect(self._toggle_or_ensure_emule)
@@ -155,14 +222,15 @@ class MTCMainWindow(QMainWindow):
         search_frame = QFrame()
         search_layout = QVBoxLayout(search_frame)
         search_layout.setContentsMargins(0, 0, 0, 0)
-        search_layout.setSpacing(8)
+        search_layout.setSpacing(6)
 
         search_input_hbox = QHBoxLayout()
         search_input_hbox.setSpacing(10)
 
         self.input_search = QLineEdit()
-        self.input_search.setPlaceholderText("Escribe el cómic a buscar en CRG (ej: 'Absolute Wonder Woman', 'The Boy Wonder', 'Batman')...")
+        self.input_search.setPlaceholderText("Escribe el cómic a buscar en CRG (ej: 'Lobezno', 'Absolute Wonder Woman', 'Batman')...")
         self.input_search.returnPressed.connect(self._on_search_clicked)
+        self.input_search.textChanged.connect(self._on_search_text_changed)
         search_input_hbox.addWidget(self.input_search, 1)
 
         self.btn_search = QPushButton("⚡ Buscar en CRG")
@@ -173,6 +241,12 @@ class MTCMainWindow(QMainWindow):
         search_input_hbox.addWidget(self.btn_search)
 
         search_layout.addLayout(search_input_hbox)
+
+        # Label de Alias Inteligente
+        self.lbl_alias_hint = QLabel("")
+        self.lbl_alias_hint.setStyleSheet("font-size: 11px; color: #38bdf8; font-weight: 600; padding-left: 6px;")
+        self.lbl_alias_hint.setVisible(False)
+        search_layout.addWidget(self.lbl_alias_hint)
 
         # Quick Tags
         tags_layout = QHBoxLayout()
@@ -286,19 +360,21 @@ class MTCMainWindow(QMainWindow):
         origin_layout = QHBoxLayout(origin_box)
         origin_layout.setContentsMargins(8, 6, 8, 6)
 
-        lbl_discord_icon = QLabel("🎮 Origen (Discord/Local):")
-        lbl_discord_icon.setStyleSheet("color: #818cf8; font-weight: 600; font-size: 12px;")
-        origin_layout.addWidget(lbl_discord_icon)
+        self.lbl_discord_icon = QLabel("🎮 Origen:")
+        self.lbl_discord_icon.setStyleSheet("color: #818cf8; font-weight: 600; font-size: 12px;")
+        origin_layout.addWidget(self.lbl_discord_icon)
 
         self.spin_origin_count = QSpinBox()
         self.spin_origin_count.setRange(0, 999)
-        self.spin_origin_count.setValue(12)
+        self.spin_origin_count.setValue(0)
+        self.spin_origin_count.setSpecialValueText("Auto (Discord)")
+        self.spin_origin_count.setToolTip("0 = Búsqueda automática en Discord. O introduce un número manual.")
         self.spin_origin_count.valueChanged.connect(self._on_origin_count_changed)
         origin_layout.addWidget(self.spin_origin_count)
 
-        lbl_tomos_unit = QLabel("tomos")
-        lbl_tomos_unit.setStyleSheet("color: #64748b; font-size: 12px;")
-        origin_layout.addWidget(lbl_tomos_unit)
+        self.lbl_tomos_unit = QLabel("tomos")
+        self.lbl_tomos_unit.setStyleSheet("color: #64748b; font-size: 12px;")
+        origin_layout.addWidget(self.lbl_tomos_unit)
 
         left_layout.addWidget(origin_box)
 
@@ -510,10 +586,10 @@ class MTCMainWindow(QMainWindow):
 
         self.btn_search.setEnabled(False)
         self.btn_search.setText("Buscando...")
-        self.statusBar().showMessage(f"Buscando '{query}' en CRG...")
+        self.statusBar().showMessage(f"Buscando '{query}' en CRG y Discord...")
 
-        origin_count = self.spin_origin_count.value()
-        self.search_worker = CRGSearchWorker(query, origin_count)
+        # Consultar siempre Discord dinámicamente para el cómic buscado
+        self.search_worker = CRGSearchWorker(query, origin_count=None, use_discord=True)
         self.search_worker.status_message.connect(self.statusBar().showMessage)
         self.search_worker.search_finished.connect(self._on_search_finished)
         self.search_worker.search_error.connect(self._on_search_error)
@@ -531,6 +607,8 @@ class MTCMainWindow(QMainWindow):
 
         post = data["post"]
         comp = data["comparison"]
+        discord_found = data.get("discord_found", False)
+        orig_cnt = comp.get("origin_count", 0)
 
         # 1. Actualizar Panel Izquierdo
         self.lbl_comic_name.setText(post.get("title", "Sin título"))
@@ -538,6 +616,20 @@ class MTCMainWindow(QMainWindow):
         self.lbl_category.setText(post.get("category", "Cómics USA"))
         self.lbl_post_date.setText(post.get("date", "Reciente"))
         self.btn_open_crg.setEnabled(bool(post.get("url")))
+
+        # Actualizar indicador de origen (Discord / Biblioteca)
+        self.spin_origin_count.blockSignals(True)
+        self.spin_origin_count.setValue(orig_cnt)
+        self.spin_origin_count.blockSignals(False)
+
+        if discord_found:
+            self.lbl_discord_icon.setText("🎮 Discord:")
+            self.lbl_tomos_unit.setText("tomos (Discord)")
+            self.lbl_tomos_unit.setStyleSheet("color: #34d399; font-weight: 700; font-size: 11px;")
+        else:
+            self.lbl_discord_icon.setText("🎮 Biblioteca:")
+            self.lbl_tomos_unit.setText("tomos")
+            self.lbl_tomos_unit.setStyleSheet("color: #64748b; font-size: 12px;")
 
         # Cargar Portada
         cover_url = post.get("cover_url")
@@ -552,7 +644,6 @@ class MTCMainWindow(QMainWindow):
         # 2. Actualizar Comparador
         diff = comp.get("diff_count", 0)
         crg_cnt = comp.get("crg_count", 0)
-        orig_cnt = comp.get("origin_count", 0)
 
         self.lbl_comp_origin.setText(str(orig_cnt))
         self.lbl_comp_crg.setText(str(crg_cnt))
@@ -755,7 +846,7 @@ class MTCMainWindow(QMainWindow):
         # Actualizar botón superior
         tot_active = len(active)
         tot_comp = len(completed)
-        self.btn_view_emule.setText(f"⚡ Ver eMule (Descargas) [{tot_active}]")
+        self.btn_view_emule.setText(f"⚡ eMule [{tot_active}]")
         self.transfers_subtabs.setTabText(0, f"⚡ En Descarga / Activas [{tot_active}]")
         self.transfers_subtabs.setTabText(1, f"📁 Completadas (En Disco) [{tot_comp}]")
 
@@ -818,6 +909,28 @@ class MTCMainWindow(QMainWindow):
             if url:
                 QDesktopServices.openUrl(QUrl(url))
 
+    def _open_bank_window(self):
+        if self.bank_window is None:
+            self.bank_window = MTCSearchBankWindow(self)
+        self.bank_window.show()
+        self.bank_window.raise_()
+        self.bank_window.activateWindow()
+
+    def _on_search_text_changed(self, text: str):
+        clean = text.strip()
+        if len(clean) >= 3:
+            try:
+                exp = search_bank.expand_query(clean)
+                if exp.detected_entities:
+                    top_entity = exp.detected_entities[0]
+                    aliases_str = ", ".join(top_entity.aliases[:3])
+                    self.lbl_alias_hint.setText(f"💡 Alias detectado: <b>{top_entity.canonical_name}</b> ({aliases_str})")
+                    self.lbl_alias_hint.setVisible(True)
+                    return
+            except Exception:
+                pass
+        self.lbl_alias_hint.setVisible(False)
+
     def _open_logs_window(self):
         if self.logs_window is None:
             self.logs_window = MTCLogsWindow(self)
@@ -841,6 +954,8 @@ class MTCMainWindow(QMainWindow):
             self.logs_window.close()
         if self.auth_window:
             self.auth_window.close()
+        if self.bank_window:
+            self.bank_window.close()
         if self.monitor_worker:
             self.monitor_worker.stop()
         event.accept()

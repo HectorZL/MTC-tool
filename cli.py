@@ -296,6 +296,68 @@ def handle_emule_daemon(args):
     else:
         console.print("[bold red]No se pudo iniciar el daemon.[/bold red]")
 
+def handle_bank(args):
+    """Maneja las consultas y herramientas del Banco de Búsqueda y Diccionario de Cómics."""
+    from modules.search_bank.alias_bank import search_bank
+    from modules.search_bank.web_lookup import web_lookup
+
+    action = getattr(args, "bank_action", "search")
+    if action == "search":
+        query = " ".join(args.query) if getattr(args, "query", None) else ""
+        entities = search_bank.search_entities(query, limit=args.limit) if query else search_bank.get_all_entities()[:args.limit]
+        
+        table = Table(title=f"Banco de Búsqueda de Cómics ({len(entities)} resultados)")
+        table.add_column("Nombre Canónico", style="bold cyan")
+        table.add_column("Tipo", style="yellow")
+        table.add_column("Editorial", style="green")
+        table.add_column("Alias Registrados", style="magenta")
+
+        for ent in entities:
+            table.add_row(
+                ent.canonical_name,
+                ent.entity_type,
+                ent.publisher or "Marvel",
+                ", ".join(ent.aliases[:5])
+            )
+        console.print(table)
+
+    elif action == "expand":
+        query = " ".join(args.query)
+        res = search_bank.expand_query(query)
+        console.print(Panel(
+            f"[bold]Consulta Original:[/bold] [yellow]{res.original_query}[/yellow]\n"
+            f"[bold]Mejor Canónico:[/bold] [green]{res.best_canonical_query}[/green]\n\n"
+            f"[bold]Variantes para CRG / Discord:[/bold]\n" +
+            "\n".join(f"  • {v}" for v in res.expanded_queries),
+            title="⚡ Expansión Inteligente de Búsqueda",
+            border_style="cyan"
+        ))
+
+    elif action == "web":
+        query = " ".join(args.query)
+        console.print(f"[bold cyan]Consultando Wikipedia y bases web para: '{query}'...[/bold cyan]")
+        res = web_lookup.search_online(query)
+        if res.found:
+            console.print(Panel(
+                f"[bold green]¡Entidad encontrada en la Web![/bold green]\n\n"
+                f"[bold]Canónico:[/bold] {res.canonical_name}\n"
+                f"[bold]Editorial:[/bold] {res.publisher}\n"
+                f"[bold]Alias:[/bold] {', '.join(res.aliases)}\n\n"
+                f"[bold]Resumen:[/bold] {res.summary or 'N/A'}\n"
+                f"[bold]Enlace:[/bold] {res.source_url or 'N/A'}",
+                title="🌐 Búsqueda Web de Alias",
+                border_style="green"
+            ))
+        else:
+            console.print(f"[bold red]No se encontraron resultados web para '{query}'.[/bold red]")
+
+    elif action == "add":
+        success = search_bank.add_custom_alias(args.canonical, args.alias)
+        if success:
+            console.print(f"[bold green]¡Alias '{args.alias}' agregado exitosamente a '{args.canonical}'![/bold green]")
+        else:
+            console.print("[bold red]No se pudo agregar el alias.[/bold red]")
+
 def handle_ui(args):
     """Inicia la interfaz gráfica de usuario nativa PyQt6 o Web."""
     if hasattr(args, "web") and args.web:
@@ -310,6 +372,24 @@ def main():
         description="MTC-P | Gestor Automático de Cómics, Comparador Discord vs CRG & eMule Engine"
     )
     subparsers = parser.add_subparsers(dest="command", help="Comandos disponibles")
+
+    # Comando: bank (Banco de Búsqueda y Diccionario)
+    bank_parser = subparsers.add_parser("bank", help="Banco de búsqueda, diccionario de personajes y resolución de alias")
+    bank_sub = bank_parser.add_subparsers(dest="bank_action", help="Acción del banco")
+
+    b_search = bank_sub.add_parser("search", help="Buscar personajes o sagas en el diccionario local")
+    b_search.add_argument("query", nargs="*", help="Término a buscar (ej: lobezno, patrulla x)")
+    b_search.add_argument("-l", "--limit", type=int, default=20, help="Límite de resultados")
+
+    b_expand = bank_sub.add_parser("expand", help="Expandir y generar variantes para una consulta compuesta")
+    b_expand.add_argument("query", nargs="+", help="Consulta compuesta (ej: 'lobezno arma x')")
+
+    b_web = bank_sub.add_parser("web", help="Buscar alias desconocidos en la web online")
+    b_web.add_argument("query", nargs="+", help="Nombre del personaje o evento")
+
+    b_add = bank_sub.add_parser("add", help="Agregar un alias personalizado")
+    b_add.add_argument("canonical", help="Nombre canónico (ej: Wolverine)")
+    b_add.add_argument("alias", help="Alias o traducción (ej: Lobezno)")
 
     # Comando: search (CRG)
     search_parser = subparsers.add_parser("search", help="Buscar un cómic en el foro de CRG")
@@ -362,7 +442,9 @@ def main():
 
     args = parser.parse_args()
 
-    if args.command == "search":
+    if args.command == "bank":
+        handle_bank(args)
+    elif args.command == "search":
         handle_search(args)
     elif args.command == "discord-search":
         handle_discord_search(args)

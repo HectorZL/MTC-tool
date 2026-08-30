@@ -1,0 +1,807 @@
+[
+  {
+    "canonical_name": "Wolverine",
+    "aliases": ["Lobezno", "Logan", "Guepardo", "Aguja Dinámica", "Garras", "James Howlett", "Arma X", "Weapon X"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Mutante con factor curativo, garras retráctiles y esqueleto de adamantium."
+  },
+  {
+    "canonical_name": "Spider-Man",
+    "aliases": ["Spiderman", "El Hombre Araña", "Hombre Araña", "Peter Parker", "Miles Morales", "El Asombroso Hombre Araña", "Amazing Spider-Man", "Spectacular Spider-Man", "Sensational Spider-Man", "Friendly Neighborhood Spider-Man", "Web of Spider-Man", "Ultimate Spider-Man", "Spiderman Definitivo"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Héroe arácnido neoyorquino picado por una araña radiactiva."
+  },
+  {
+    "canonical_name": "The Punisher",
+    "aliases": ["Punisher", "El Castigador", "Castigador", "Frank Castle", "Francis Castiglione"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Justiciero y antihéroe implacable contra el crimen organizado."
+  },
+  {
+    "canonical_name": "Deadpool",
+    "aliases": ["Masacre", "Wade Wilson", "El Mercenario Bocazas", "Merc with a Mouth"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Mercenario bromista e inmortal con factor regenerativo extremo."
+  },
+  {
+    "canonical_name": "Daredevil",
+    "aliases": ["Dan Defensor", "Matt Murdock", "El Hombre Sin Miedo", "The Man Without Fear", "Diablo Guardián", "Guardian Devil"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Abogado ciego con sentidos hiperdesarrollados y radar en Hell's Kitchen."
+  },
+  {
+    "canonical_name": "Iron Man",
+    "aliases": ["Hombre de Hierro", "El Hombre de Hierro", "Tony Stark", "Anthony Stark", "El Invencible Iron Man", "The Invincible Iron Man"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Genio, multimillonario, playboy y filántropo con armadura de alta tecnología."
+  },
+  {
+    "canonical_name": "Captain America",
+    "aliases": ["Capitán América", "Capitan America", "Steve Rogers", "El Centinela de la Libertad", "Sentinel of Liberty", "El Capi", "Sam Wilson"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Super soldado de la Segunda Guerra Mundial y líder moral de Los Vengadores."
+  },
+  {
+    "canonical_name": "Thor",
+    "aliases": ["El Dios del Trueno", "God of Thunder", "Odinson", "Thor Odinson", "Jane Foster", "Mighty Thor", "Poderoso Thor"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Príncipe de Asgard y Dios nórdico del trueno portador del Mjolnir."
+  },
+  {
+    "canonical_name": "Hulk",
+    "aliases": ["El Increíble Hulk", "Increible Hulk", "La Masa", "Masa", "Bruce Banner", "El Hombre Increíble", "Immortal Hulk", "Hulk Inmortal", "Planet Hulk", "World War Hulk"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Científico transformado por radiación gamma en un coloso imparable de fuerza ilimitada."
+  },
+  {
+    "canonical_name": "She-Hulk",
+    "aliases": ["Hulka", "Hulk-Ella", "Jennifer Walters", "Sensational She-Hulk"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Abogada y prima de Bruce Banner dotada de fuerza gamma sin perder el control."
+  },
+  {
+    "canonical_name": "Doctor Strange",
+    "aliases": ["Doctor Extraño", "Dr Strange", "Dr. Extraño", "Stephen Strange", "El Hechicero Supremo", "Sorcerer Supreme", "Doctor Místico"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Maestro de las artes místicas y protector supremo de la realidad."
+  },
+  {
+    "canonical_name": "Scarlet Witch",
+    "aliases": ["Bruja Escarlata", "La Bruja Escarlata", "Wanda Maximoff"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Poderosa mutante y hechicera capaz de alterar la realidad y la magia del caos."
+  },
+  {
+    "canonical_name": "Quicksilver",
+    "aliases": ["Mercurio", "Pietro Maximoff"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Velocista mutante, hermano gemelo de Wanda Maximoff."
+  },
+  {
+    "canonical_name": "Moon Knight",
+    "aliases": ["Caballero Luna", "Marc Spector", "Steven Grant", "Jake Lockley", "El Puño de Khonshu", "Fist of Khonshu"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Avatar y vengador nocturno del dios egipcio de la luna Khonshu."
+  },
+  {
+    "canonical_name": "Ghost Rider",
+    "aliases": ["Motorista Fantasma", "El Motorista Fantasma", "El Vengador Fantasma", "Johnny Blaze", "Danny Ketch", "Robbie Reyes", "Espíritu de la Venganza", "Spirit of Vengeance"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Portador del Espíritu de la Venganza con cráneo llameante y mirada de penitencia."
+  },
+  {
+    "canonical_name": "Hawkeye",
+    "aliases": ["Ojo de Halcón", "Ojo de Halcon", "Clint Barton", "Kate Bishop", "Ronin"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Tirador maestro y arquero de puntería infalible de Los Vengadores."
+  },
+  {
+    "canonical_name": "Black Widow",
+    "aliases": ["Viuda Negra", "La Viuda Negra", "Natasha Romanoff", "Natasha Romanova", "Yelena Belova"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Espía maestra y letal asesina de élite entrenada en la Habitación Roja."
+  },
+  {
+    "canonical_name": "Black Panther",
+    "aliases": ["Pantera Negra", "La Pantera Negra", "T'Challa", "TChalla", "Shuri"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Rey de Wakanda protegido por el manto sagrado de la Pantera y el vibranium."
+  },
+  {
+    "canonical_name": "Captain Marvel",
+    "aliases": ["Capitana Marvel", "Carol Danvers", "Ms. Marvel", "Ms Marvel", "Mar-Vell", "Warbird", "Binary"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Héroe cósmica con inmenso poder fotónico y líder vengadora."
+  },
+  {
+    "canonical_name": "Silver Surfer",
+    "aliases": ["Estela Plateada", "Norrin Radd", "El Heraldo de Galactus"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Astronauta cósmico dotado del Poder Cósmico para surcar el cosmos."
+  },
+  {
+    "canonical_name": "Galactus",
+    "aliases": ["El Devorador de Mundos", "Devorador de Mundos", "Galan"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Fuerza primordial del cosmos que consume planetas para sostener el equilibrio."
+  },
+  {
+    "canonical_name": "Thanos",
+    "aliases": ["El Titán Loco", "Titan Loco", "The Mad Titan"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Señor de la guerra de Titán obsesionado con la Dama Muerte y el Guantelete del Infinito."
+  },
+  {
+    "canonical_name": "Ant-Man",
+    "aliases": ["Hombre Hormiga", "El Hombre Hormiga", "Hank Pym", "Scott Lang", "Eric O'Grady", "Giant-Man", "Goliath", "Yellowjacket"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Científico y héroe capaz de encogerse y comunicarse con los insectos."
+  },
+  {
+    "canonical_name": "Wasp",
+    "aliases": ["La Avispa", "Avispa", "Janet van Dyne", "Nadia van Dyne"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Miembro fundadora de Los Vengadores con alas bioeléctricas y aguijones."
+  },
+  {
+    "canonical_name": "Rogue",
+    "aliases": ["Pícara", "Picara", "Titania", "Anna Marie"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Mutante de la Patrulla-X capaz de absorber memorias y poderes con el tacto."
+  },
+  {
+    "canonical_name": "Cyclops",
+    "aliases": ["Cíclope", "Ciclope", "Scott Summers"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Líder táctico de los X-Men con rayos ópticos de energía de conmoción."
+  },
+  {
+    "canonical_name": "Jean Grey",
+    "aliases": ["Chica Maravillosa", "Marvel Girl", "Fénix", "Phoenix", "Fénix Oscura", "Dark Phoenix"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Poderosa telépata y telequinética mutante, huésped de la Fuerza Fénix."
+  },
+  {
+    "canonical_name": "Storm",
+    "aliases": ["Tormenta", "Ororo Munroe", "Reina de Wakanda"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Diosa del clima y líder mutante de los X-Men."
+  },
+  {
+    "canonical_name": "Gambit",
+    "aliases": ["Gambito", "Remy LeBeau"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Ladrón cajún mutante capaz de cargar objetos con energía cinética."
+  },
+  {
+    "canonical_name": "Nightcrawler",
+    "aliases": ["Rondador Nocturno", "Kurt Wagner"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Mutante teleportador de aspecto demoníaco pero alma profundamente espiritual."
+  },
+  {
+    "canonical_name": "Colossus",
+    "aliases": ["Coloso", "Piotr Rasputin", "Peter Rasputin"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Mutante ruso capaz de transformar su cuerpo en acero orgánico indestructible."
+  },
+  {
+    "canonical_name": "Magneto",
+    "aliases": ["Erik Lehnsherr", "Max Eisenhardt", "El Amo del Magnetismo"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Poderoso mutante maestro del magnetismo y defensor supremo de su especie."
+  },
+  {
+    "canonical_name": "Professor X",
+    "aliases": ["Profesor X", "Charles Xavier", "Profesor Charles Xavier"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Fundador telépata de los X-Men y soñador de la coexistencia mutante y humana."
+  },
+  {
+    "canonical_name": "Venom",
+    "aliases": ["Veneno", "Eddie Brock", "Flash Thompson", "Agente Veneno", "Agent Venom", "Lethal Protector", "Protector Letal"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Simbionte alienígena Klyntar unido principalmente a Eddie Brock."
+  },
+  {
+    "canonical_name": "Carnage",
+    "aliases": ["Matanza", "Cletus Kasady", "Absolute Carnage", "Matanza Absoluta", "Maximum Carnage", "Matanza Máxima"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Asesino serial en simbiosis con el sanguinario hijo carmesí de Venom."
+  },
+  {
+    "canonical_name": "Green Goblin",
+    "aliases": ["El Duende Verde", "Duende Verde", "Norman Osborn", "Iron Patriot"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Archienemigo de Spider-Man impulsado por la fórmula de fuerza goblin y la locura."
+  },
+  {
+    "canonical_name": "Doctor Doom",
+    "aliases": ["Doctor Muerte", "Dr Doom", "Dr Muerte", "Victor von Doom", "Infamous Iron Man"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Monarca de Latveria, maestro de la ciencia y la hechicería."
+  },
+  {
+    "canonical_name": "Mister Fantastic",
+    "aliases": ["Señor Fantástico", "Sr. Fantástico", "Reed Richards", "Hombre Elástico Marvel"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "La mente más brillante del universo Marvel y líder de Los 4 Fantásticos."
+  },
+  {
+    "canonical_name": "Invisible Woman",
+    "aliases": ["Mujer Invisible", "La Mujer Invisible", "Sue Storm", "Susan Richards"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Heroína fundadora de 4F con capacidad de volverse invisible y proyectar campos de fuerza."
+  },
+  {
+    "canonical_name": "Human Torch",
+    "aliases": ["Antorcha Humana", "La Antorcha Humana", "Johnny Storm"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Héroe ígneo de los 4 Fantásticos con el grito de ¡Llamas a mí! (Flame on!)."
+  },
+  {
+    "canonical_name": "The Thing",
+    "aliases": ["La Cosa", "La Mole", "Ben Grimm"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "El rocoso y entrañable peso pesado de los 4 Fantásticos: ¡Es la hora de las tortas!."
+  },
+  {
+    "canonical_name": "Namor",
+    "aliases": ["El Submariner", "El Hombre Submarino", "Imperius Rex", "Namor the Sub-Mariner"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Primer mutante de Marvel y soberano altivo de la Atlántida."
+  },
+  {
+    "canonical_name": "Winter Soldier",
+    "aliases": ["Soldado de Invierno", "El Soldado del Invierno", "Soldado del Invierno", "Bucky Barnes", "James Buchanan Barnes"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Compañero caído de Capitán América reconvertido en letal asesino cibernético."
+  },
+  {
+    "canonical_name": "Falcon",
+    "aliases": ["El Halcón", "Halcon", "Sam Wilson"],
+    "entity_type": "character",
+    "publisher": "Marvel",
+    "description": "Héroe alado de Los Vengadores y portador del manto del Capitán América."
+  },
+  {
+    "canonical_name": "Batman",
+    "aliases": ["El Caballero Oscuro", "The Dark Knight", "El Hombre Murciélago", "Bruce Wayne", "El Murciélago de Gotham", "Caped Crusader", "Detective"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Vigilante millonario protector de Gotham y mayor detective del mundo."
+  },
+  {
+    "canonical_name": "Superman",
+    "aliases": ["El Hombre de Acero", "Man of Steel", "Clark Kent", "Kal-El", "El Último Hijo de Krypton", "Action Comics"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "El primer y más grande superhéroe, símbolo de esperanza y justicia universal."
+  },
+  {
+    "canonical_name": "Wonder Woman",
+    "aliases": ["Mujer Maravilla", "La Mujer Maravilla", "Diana Prince", "Princesa Diana de Themyscira"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Princesa amazona guerrera campeona de la verdad y la paz."
+  },
+  {
+    "canonical_name": "The Flash",
+    "aliases": ["Flash", "El Destello", "Barry Allen", "Wally West", "Jay Garrick", "El Hombre Más Rápido del Mundo", "Scarlet Speedster"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Velocista escarlata canalizador de la Fuerza de la Velocidad (Speed Force)."
+  },
+  {
+    "canonical_name": "Green Lantern",
+    "aliases": ["Linterna Verde", "Hal Jordan", "John Stewart", "Kyle Rayner", "Guy Gardner", "Alan Scott", "Los Green Lantern Corps"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Oficial del cuerpo policial intergaláctico portador del anillo de poder esmeralda."
+  },
+  {
+    "canonical_name": "Aquaman",
+    "aliases": ["El Rey de los Siete Mares", "Arthur Curry", "Orin"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Soberano de los océanos y rey de Atlantis con telepatía marina y fuerza sobrehumana."
+  },
+  {
+    "canonical_name": "Martian Manhunter",
+    "aliases": ["Detective Marciano", "El Detective Marciano", "J'onn J'onzz", "Jonn Jonzz"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Último superviviente de Marte, telépata y metamorfo miembro de la Liga de la Justicia."
+  },
+  {
+    "canonical_name": "Green Arrow",
+    "aliases": ["Flecha Verde", "Oliver Queen"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Arquero justiciero esmeralda de Star City defensor de los desfavorecidos."
+  },
+  {
+    "canonical_name": "Nightwing",
+    "aliases": ["Ala Nocturna", "Dick Grayson", "Primer Robin"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Primer pupilo de Batman y protector acrobático de Blüdhaven."
+  },
+  {
+    "canonical_name": "Red Hood",
+    "aliases": ["Capucha Roja", "Jason Todd", "El Segundo Robin"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Robin resucitado convertido en vengador urbano con tácticas letales."
+  },
+  {
+    "canonical_name": "Batgirl",
+    "aliases": ["Batichica", "Bati-chica", "Barbara Gordon", "Oráculo", "Oracle", "Cassandra Cain", "Stephanie Brown"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Aliada clave de Batman, experta informática y heroína justiciera."
+  },
+  {
+    "canonical_name": "Supergirl",
+    "aliases": ["Superchica", "Kara Zor-El", "Kara Danvers", "Woman of Tomorrow"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Prima kryptoniana de Superman poseedora de inmenso poder solar."
+  },
+  {
+    "canonical_name": "Joker",
+    "aliases": ["El Guasón", "Guasón", "El Guason", "Comodín", "El Príncipe Payaso del Crimen", "The Clown Prince of Crime"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Agente del caos, bufón psicópata y némesis definitivo de Batman."
+  },
+  {
+    "canonical_name": "Harley Quinn",
+    "aliases": ["Arlequín", "Harleen Quinzel", "Dra. Harleen Quinzel"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Ex-psiquiatra acrobática convertida en icono rebelde e impredecible."
+  },
+  {
+    "canonical_name": "Catwoman",
+    "aliases": ["Gatúbela", "Gatubela", "Selina Kyle"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Ladrona de joyas felina de moral ambigua y amor eterno de Batman."
+  },
+  {
+    "canonical_name": "Riddler",
+    "aliases": ["El Acertijo", "Acertijo", "Edward Nygma", "Enigma", "Edward Nashton"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Villano obsesionado con demostrar su intelecto a través de elaborados enigmas."
+  },
+  {
+    "canonical_name": "Two-Face",
+    "aliases": ["Dos Caras", "Harvey Dent"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Ex-fiscal de distrito desfigurado cuya moral depende de una moneda de dos caras."
+  },
+  {
+    "canonical_name": "Penguin",
+    "aliases": ["El Pingüino", "El Pinguino", "Oswald Cobblepot"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Capo criminal aristocrático y dueño del club Iceberg Lounge en Gotham."
+  },
+  {
+    "canonical_name": "Poison Ivy",
+    "aliases": ["Hiedra Venenosa", "Pamela Isley"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Eco-terrorista botánica con control sobre la flora y toxinas seductoras."
+  },
+  {
+    "canonical_name": "Scarecrow",
+    "aliases": ["El Espantapájaros", "Espantapájaros", "Jonathan Crane", "Toxina del Miedo"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Psiquiatra obsesionado con el miedo que utiliza su potente gas del terror."
+  },
+  {
+    "canonical_name": "Lex Luthor",
+    "aliases": ["Alexander Luthor", "Luthor", "LexCorp"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Magnate multimillonario impulsado por el odio y la envidia suprema hacia Superman."
+  },
+  {
+    "canonical_name": "Deathstroke",
+    "aliases": ["Slade Wilson", "El Exterminador", "Terminator"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "El mercenario y asesino táctico más letal del planeta."
+  },
+  {
+    "canonical_name": "John Constantine",
+    "aliases": ["Constantine", "Hellblazer", "Mago de la Calle"],
+    "entity_type": "character",
+    "publisher": "Vertigo / DC",
+    "description": "Cínico detective ocultista y timador de demonios con gabardina."
+  },
+  {
+    "canonical_name": "Swamp Thing",
+    "aliases": ["La Cosa del Pantano", "Cosa del Pantano", "Alec Holland", "El Verde"],
+    "entity_type": "character",
+    "publisher": "Vertigo / DC",
+    "description": "Avatar elemental vegetal y guardián de la red de vida vegetal conocida como El Verde."
+  },
+  {
+    "canonical_name": "Spawn",
+    "aliases": ["Al Simmons", "Hellspawn", "Engendro"],
+    "entity_type": "character",
+    "publisher": "Image",
+    "description": "Soldado resucitado como general infernal por un pacto con el demonio Malebolgia."
+  },
+  {
+    "canonical_name": "Hellboy",
+    "aliases": ["Anung Un Rama", "AIDP", "BPRD", "Mike Mignola"],
+    "entity_type": "character",
+    "publisher": "Dark Horse",
+    "description": "Demonio invocado en la Tierra que combate amenazas sobrenaturales para la humanidad."
+  },
+  {
+    "canonical_name": "X-Men",
+    "aliases": ["Patrulla X", "Patrulla-X", "La Patrulla X", "Los Hombres X", "Hombres-X", "Uncanny X-Men", "X Men", "Mutantes"],
+    "entity_type": "team",
+    "publisher": "Marvel",
+    "description": "Equipo icónico de mutantes fundado por Charles Xavier para proteger un mundo que los teme y odia."
+  },
+  {
+    "canonical_name": "The Avengers",
+    "aliases": ["Los Vengadores", "Vengadores", "Avengers", "Los Héroes Más Poderosos de la Tierra", "Earth's Mightiest Heroes", "Nuevos Vengadores", "New Avengers"],
+    "entity_type": "team",
+    "publisher": "Marvel",
+    "description": "El equipo principal de superhéroes de la Tierra de Marvel Comics."
+  },
+  {
+    "canonical_name": "Fantastic Four",
+    "aliases": ["Los 4 Fantásticos", "Los Cuatro Fantásticos", "Cuatro Fantasticos", "4 Fantasticos", "4F", "FF", "La Primera Familia"],
+    "entity_type": "team",
+    "publisher": "Marvel",
+    "description": "La primera familia de exploradores y científicos cósmicos de Marvel."
+  },
+  {
+    "canonical_name": "Justice League",
+    "aliases": ["Liga de la Justicia", "La Liga de la Justicia", "JLA", "Justice League of America", "Liga de la Justicia de América"],
+    "entity_type": "team",
+    "publisher": "DC",
+    "description": "La alianza suprema de los mayores protectores y dioses vivientes de DC."
+  },
+  {
+    "canonical_name": "Justice Society of America",
+    "aliases": ["Sociedad de la Justicia", "Sociedad de la Justicia de América", "JSA"],
+    "entity_type": "team",
+    "publisher": "DC",
+    "description": "El primer equipo de superhéroes de la historia durante la Era Dorada."
+  },
+  {
+    "canonical_name": "Teen Titans",
+    "aliases": ["Jóvenes Titanes", "Jovenes Titanes", "Titanes", "Titans", "New Teen Titans"],
+    "entity_type": "team",
+    "publisher": "DC",
+    "description": "Equipo legendario de jóvenes héroes y compañeros liderado por Robin."
+  },
+  {
+    "canonical_name": "Suicide Squad",
+    "aliases": ["Escuadrón Suicida", "Escuadron Suicida", "Task Force X", "Fuerza Especial X"],
+    "entity_type": "team",
+    "publisher": "DC",
+    "description": "Comando secreto del gobierno formado por supervillanos descartables de Amanda Waller."
+  },
+  {
+    "canonical_name": "The Ultimates",
+    "aliases": ["Los Ultimates", "Ultimates", "Ultimates 2"],
+    "entity_type": "team",
+    "publisher": "Marvel",
+    "description": "Versión moderna, cruda y cinematográfica de Los Vengadores en el Universo Ultimate."
+  },
+  {
+    "canonical_name": "Guardians of the Galaxy",
+    "aliases": ["Guardianes de la Galaxia", "Los Guardianes de la Galaxia", "GotG"],
+    "entity_type": "team",
+    "publisher": "Marvel",
+    "description": "Banda de inadaptados cósmicos defensores de la galaxia."
+  },
+  {
+    "canonical_name": "Civil War",
+    "aliases": ["Guerra Civil", "Civil War II", "Guerra Civil II", "Guerra Civil Marvel"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Cisma masivo entre Iron Man y Capitán América por el Acta de Registro de Superhumanos."
+  },
+  {
+    "canonical_name": "Secret Wars",
+    "aliases": ["Guerras Secretas", "Las Guerras Secretas", "Secret Wars 1984", "Secret Wars 2015", "Battleworld", "Mundo de Batalla"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Gran evento donde los héroes y villanos son transportados a Mundo de Batalla."
+  },
+  {
+    "canonical_name": "Infinity Gauntlet",
+    "aliases": ["El Guantelete del Infinito", "Guantelete del Infinito", "Guantelete Infinito", "The Infinity Gauntlet"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Saga cósmica donde Thanos elimina a la mitad de la vida universal con las Gemas del Infinito."
+  },
+  {
+    "canonical_name": "Infinity War",
+    "aliases": ["La Guerra del Infinito", "Guerra del Infinito"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Secuela de El Guantelete del Infinito con el retorno de Magus y doppelgängers."
+  },
+  {
+    "canonical_name": "House of M",
+    "aliases": ["Dinastía de M", "Dinastia de M", "Casa de M", "No More Mutants", "No Más Mutantes"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Wanda Maximoff reescribe la realidad en un mundo gobernado por mutantes y su padre Magneto."
+  },
+  {
+    "canonical_name": "Age of Apocalypse",
+    "aliases": ["Era de Apocalipsis", "La Era de Apocalipsis", "La Era de Apocalipsis"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Línea temporal alternativa donde Xavier muere antes de fundar los X-Men y gobierna Apocalipsis."
+  },
+  {
+    "canonical_name": "Secret Invasion",
+    "aliases": ["Invasión Secreta", "Invasion Secreta", "He Loves You"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Infiltración oculta durante años de la raza extraterrestre cambiaformas Skrull."
+  },
+  {
+    "canonical_name": "Dark Reign",
+    "aliases": ["Reinado Oscuro", "El Reinado Oscuro", "Cabala", "Cabal"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Era donde Norman Osborn asume el control de la seguridad nacional y crea Vengadores Oscuros."
+  },
+  {
+    "canonical_name": "Siege",
+    "aliases": ["Asedio", "El Asedio", "Asedio de Asgard"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Culminación del Reinado Oscuro con el ataque desesperado de Norman Osborn contra Asgard."
+  },
+  {
+    "canonical_name": "Avengers vs. X-Men",
+    "aliases": ["AvX", "Vengadores vs X-Men", "Vengadores contra la Patrulla X", "Vengadores vs Patrulla-X", "Avengers vs X-Men"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Guerra colosal por el destino de Hope Summers ante la inminente llegada de la Fuerza Fénix."
+  },
+  {
+    "canonical_name": "Spider-Verse",
+    "aliases": ["Universo Spider-Man", "Universo Spiderman", "Spider-Verso", "Spider Verso", "Spider-Geddon", "Spider-Gedon"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Unión de todas las variantes del multiverso arácnido para combatir a los cazadores Herederos."
+  },
+  {
+    "canonical_name": "King in Black",
+    "aliases": ["Rey de Negro", "El Rey de Negro", "Knull"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "Invasión cósmica del dios antiguo de los simbiontes Knull a la Tierra."
+  },
+  {
+    "canonical_name": "Annihilation",
+    "aliases": ["Aniquilación", "Aniquilacion", "Ola de Aniquilación", "Annihilation Wave", "Annihilation Conquest"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "La mayor epopeya cósmica moderna donde Annihilus arrasa galaxias enteras desde la Zona Negativa."
+  },
+  {
+    "canonical_name": "Original Sin",
+    "aliases": ["Pecado Original", "Pecado Mortal", "Los Secretos del Vigilante"],
+    "entity_type": "event",
+    "publisher": "Marvel",
+    "description": "El asesinato del Vigilante Uatu desata la revelación de los secretos más oscuros de los héroes."
+  },
+  {
+    "canonical_name": "Crisis on Infinite Earths",
+    "aliases": ["Crisis en Tierras Infinitas", "Crisis en las Tierras Infinitas", "Crisis 1985", "Anti-Monitor"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "El evento madre de los cómics de superhéroes que unificó el multiverso de DC Comics."
+  },
+  {
+    "canonical_name": "Infinite Crisis",
+    "aliases": ["Crisis Infinita", "La Crisis Infinita", "OMAC Project"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "Secuela directa de Tierras Infinitas que redefine la moral y el multiverso de DC."
+  },
+  {
+    "canonical_name": "Final Crisis",
+    "aliases": ["Crisis Final", "La Crisis Final", "Grant Morrison Crisis", "Darkseid Wins"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "El día en que el mal triunfó y Darkseid arrastró la realidad al abismo."
+  },
+  {
+    "canonical_name": "Flashpoint",
+    "aliases": ["Punto de Inflexión", "Punto de Inflexion", "Paradoja Flashpoint", "El Mundo de Flashpoint"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "Barry Allen viaja al pasado para salvar a su madre, alterando radicalmente la línea temporal."
+  },
+  {
+    "canonical_name": "Blackest Night",
+    "aliases": ["La Noche Más Oscura", "La Noche Mas Oscura", "Noche Más Oscura", "Black Lanterns", "Nekron"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "Los muertos resucitan portando anillos oscuros para apagar toda la emoción y luz del universo."
+  },
+  {
+    "canonical_name": "Brightest Day",
+    "aliases": ["El Día Más Brillante", "El Dia Mas Brillante", "Dia Mas Brillante", "White Lanterns"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "Secuela de La Noche Más Oscura con la resurrección de héroes y villanos elegidos por la Entidad Blanca."
+  },
+  {
+    "canonical_name": "The Death of Superman",
+    "aliases": ["La Muerte de Superman", "Muerte de Superman", "Doomsday vs Superman", "Funeral for a Friend", "Reign of the Supermen", "El Reinado de los Superhombres"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "El duelo legendario a muerte entre Superman y el monstruo imparable Juicio Final."
+  },
+  {
+    "canonical_name": "Knightfall",
+    "aliases": ["La Caída del Murciélago", "La Caida del Murcielago", "Bane Breaks Batman", "Knightquest", "KnightsEnd"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "Bane quiebra la espalda de Bruce Wayne y Azrael asume un violento manto de Batman."
+  },
+  {
+    "canonical_name": "No Man's Land",
+    "aliases": ["Tierra de Nadie", "Gotham Tierra de Nadie", "Batman No Mans Land"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "Un cataclismo destruye Gotham, aislándola del mundo exterior bajo la ley de bandas criminales."
+  },
+  {
+    "canonical_name": "The Killing Joke",
+    "aliases": ["La Broma Asesina", "Broma Asesina", "Alan Moore Killing Joke"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "Obra maestra sobre el origen trágico del Joker y su intento por quebrar al Comisionado Gordon."
+  },
+  {
+    "canonical_name": "The Dark Knight Returns",
+    "aliases": ["El Regreso del Caballero Oscuro", "El Regreso del Caballero de la Noche", "DKR", "Frank Miller Batman"],
+    "entity_type": "event",
+    "publisher": "DC",
+    "description": "La legendaria historia distópica de un Bruce Wayne cincuentón que regresa del retiro."
+  },
+  {
+    "canonical_name": "Ultimate Universe",
+    "aliases": ["Universo Ultimate", "Ultimate Comics", "Tierra-1610", "Ultimate Marvel"],
+    "entity_type": "imprint",
+    "publisher": "Marvel",
+    "description": "Reinvención moderna del siglo XXI de los personajes clásicos de Marvel."
+  },
+  {
+    "canonical_name": "Absolute Universe",
+    "aliases": ["Universo Absolute", "DC Absolute", "DC All In"],
+    "entity_type": "imprint",
+    "publisher": "DC",
+    "description": "Nueva línea iniciada en 2024 que presenta a los héroes de DC sin sus ventajas tradicionales en un mundo sin esperanza."
+  },
+  {
+    "canonical_name": "Absolute Batman",
+    "aliases": ["Batman Absolute"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Serie de Batman en el Universo Absolute de DC Comics."
+  },
+  {
+    "canonical_name": "Absolute Superman",
+    "aliases": ["Superman Absolute"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Serie de Superman en el Universo Absolute de DC Comics."
+  },
+  {
+    "canonical_name": "Absolute Wonder Woman",
+    "aliases": ["Wonder Woman Absolute", "Mujer Maravilla Absolute"],
+    "entity_type": "character",
+    "publisher": "DC",
+    "description": "Serie de Wonder Woman en el Universo Absolute de DC Comics."
+  },
+  {
+    "canonical_name": "The New 52",
+    "aliases": ["Los Nuevos 52", "Nuevos 52", "New 52", "DC Nuevos 52"],
+    "entity_type": "imprint",
+    "publisher": "DC",
+    "description": "Reinicio editorial completo de toda la continuidad de DC Comics lanzado en septiembre de 2011."
+  },
+  {
+    "canonical_name": "DC Rebirth",
+    "aliases": ["Renacimiento DC", "DC Renacimiento", "Rebirth", "Universo DC Renacimiento"],
+    "entity_type": "imprint",
+    "publisher": "DC",
+    "description": "Relanzamiento de 2016 que restauró el legado, la esperanza y la historia perdida del Universo DC."
+  },
+  {
+    "canonical_name": "Vertigo",
+    "aliases": ["DC Vertigo", "Sello Vertigo", "Vértigo"],
+    "entity_type": "imprint",
+    "publisher": "Vertigo / DC",
+    "description": "Sello legendario de cómics para lectores maduros con joyas como Sandman, Preacher y Hellblazer."
+  },
+  {
+    "canonical_name": "DC Black Label",
+    "aliases": ["Black Label", "Sello Black Label", "DC Black"],
+    "entity_type": "imprint",
+    "publisher": "DC",
+    "description": "Sello de prestigio contemporáneo para historias autoconclusivas y maduras de DC Comics."
+  },
+  {
+    "canonical_name": "Marvel 2099",
+    "aliases": ["2099", "Universo 2099"],
+    "entity_type": "imprint",
+    "publisher": "Marvel",
+    "description": "Futuro cyberpunk distópico del Universo Marvel gobernado por megacorporaciones como Alchemax."
+  },
+  {
+    "canonical_name": "Marvel MAX",
+    "aliases": ["MAX", "Marvel Max Comics", "Sello MAX"],
+    "entity_type": "imprint",
+    "publisher": "Marvel",
+    "description": "Línea explícita sin censura para lectores adultos de Marvel Comics."
+  }
+]

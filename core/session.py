@@ -15,28 +15,28 @@ class SessionManager:
         """
         try:
             content = page.content().lower()
-            # En IPB en español de CRG: 'Identificado como: Usuario ( Salir )' o 'act=UserCP' o 'act=Login&CODE=03'
-            if (
-                "identificado como:" in content or
-                "salir )" in content or
-                "act=login&code=03" in content or
-                "act=usercp" in content or
-                "desconectarse" in content or
-                "cerrar sesi" in content
-            ):
+            
+            # 1. Señales directas de usuario identificado en IPB (CRG)
+            if any(sig in content for sig in [
+                "identificado como:", "( salir )", "salir )", "act=login&code=03",
+                "act=usercp", "desconectarse", "cerrar sesi"
+            ]):
                 return True
             
-            # Verificar si existe el formulario de login visible con inputs de UserName y PassWord
-            login_form = page.locator("form[action*='act=Login']")
-            if login_form.count() > 0:
-                has_user_input = page.locator("input[name='UserName']").count() > 0
-                has_pass_input = page.locator("input[name='PassWord']").count() > 0
-                if has_user_input and has_pass_input:
-                    user_links = page.locator("a[href*='showuser=']").count()
-                    return user_links > 0
-            
-            # Si no hay formulario de login y podemos acceder a act=Search sin error de permiso
-            return "no tienes permiso para utilizar esta caracter" not in content
+            # 2. Si el formulario de búsqueda de miembros está accesible
+            if page.locator("form[name='sForm'] input#keywords, input#keywords").count() > 0:
+                return True
+
+            # 3. Señales explícitas de no autenticado
+            if any(err in content for err in [
+                "no tienes permiso para utilizar esta",
+                "por favor identifícate",
+                "act=login&code=00",
+                "act=login&amp;code=00"
+            ]):
+                return False
+
+            return False
         except Exception as e:
             logger.debug(f"Error verificando autenticación: {e}")
             return False
@@ -137,11 +137,12 @@ class SessionManager:
         """
         Garantiza que exista una sesión válida. Si no, intenta loguearse.
         """
-        # Si existe archivo de sesión, verificamos navegando a act=Search
+        # Si existe archivo de sesión, verificamos navegando a la portada FORUM_URL
         if settings.SESSION_FILE.exists():
             page = browser_mgr.new_page(use_saved_session=True)
             try:
-                page.goto(settings.SEARCH_URL, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
+                page.goto(settings.FORUM_URL, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
+                BrowserManager.handle_disclaimers_and_popups(page)
                 if SessionManager.is_authenticated(page):
                     logger.debug("Sesión existente válida.")
                     return True

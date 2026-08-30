@@ -45,6 +45,8 @@ storage/bin/emule/config/
 storage/edge_profile/
 storage/session.json
 storage/discord_session.json
+storage/web_aliases_cache.json
+storage/custom_aliases.json
 storage/*.emulecollection
 *.cbr
 *.cbz

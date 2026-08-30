@@ -727,4 +727,205 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(() => toast.remove(), 300);
         }, duration);
     }
+
+    // ==========================================
+    // Banco de Búsqueda & Diccionario de Cómics
+    // ==========================================
+    const btnOpenBankModal = document.getElementById("btn-open-bank-modal");
+    const btnCloseBankModal = document.getElementById("btn-close-bank-modal");
+    const searchBankModal = document.getElementById("search-bank-modal");
+    const searchAliasChip = document.getElementById("search-alias-chip");
+    const searchAliasText = document.getElementById("search-alias-text");
+
+    const bankTabDict = document.getElementById("bank-tab-dict");
+    const bankTabWeb = document.getElementById("bank-tab-web");
+    const bankTabTester = document.getElementById("bank-tab-tester");
+    const bankViewDict = document.getElementById("bank-view-dict");
+    const bankViewWeb = document.getElementById("bank-view-web");
+    const bankViewTester = document.getElementById("bank-view-tester");
+
+    const bankFilterInput = document.getElementById("bank-filter-input");
+    const bankFilterType = document.getElementById("bank-filter-type");
+    const bankEntitiesList = document.getElementById("bank-entities-list");
+
+    const bankWebQueryInput = document.getElementById("bank-web-query-input");
+    const btnBankWebSearch = document.getElementById("btn-bank-web-search");
+    const bankWebResult = document.getElementById("bank-web-result");
+
+    const bankTestInput = document.getElementById("bank-test-input");
+    const bankTestResult = document.getElementById("bank-test-result");
+
+    // Detección en vivo de Alias en la barra de búsqueda principal
+    let aliasDebounceTimer = null;
+    if (searchInput) {
+        searchInput.addEventListener("input", () => {
+            clearTimeout(aliasDebounceTimer);
+            const val = searchInput.value.trim();
+            if (val.length < 3) {
+                if (searchAliasChip) searchAliasChip.style.display = "none";
+                return;
+            }
+            aliasDebounceTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch("/api/search_bank/expand", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ query: val })
+                    });
+                    const data = await res.json();
+                    if (data.success && data.result && data.result.detected_entities && data.result.detected_entities.length > 0) {
+                        const top = data.result.detected_entities[0];
+                        const aliases = top.aliases.slice(0, 3).join(", ");
+                        if (searchAliasText) searchAliasText.innerHTML = `Alias detectado: <strong>${top.canonical_name}</strong> (${aliases})`;
+                        if (searchAliasChip) searchAliasChip.style.display = "flex";
+                    } else {
+                        if (searchAliasChip) searchAliasChip.style.display = "none";
+                    }
+                } catch (e) {
+                    if (searchAliasChip) searchAliasChip.style.display = "none";
+                }
+            }, 300);
+        });
+    }
+
+    // Modal Banco de Búsqueda
+    if (btnOpenBankModal && searchBankModal) {
+        btnOpenBankModal.addEventListener("click", () => {
+            searchBankModal.style.display = "flex";
+            loadBankEntities();
+        });
+    }
+
+    if (btnCloseBankModal && searchBankModal) {
+        btnCloseBankModal.addEventListener("click", () => {
+            searchBankModal.style.display = "none";
+        });
+    }
+
+    // Tabs del Modal
+    function switchBankTab(tabName) {
+        [bankTabDict, bankTabWeb, bankTabTester].forEach(t => t && t.classList.remove("active"));
+        if (bankViewDict) bankViewDict.style.display = "none";
+        if (bankViewWeb) bankViewWeb.style.display = "none";
+        if (bankViewTester) bankViewTester.style.display = "none";
+
+        if (tabName === "dict") {
+            if (bankTabDict) bankTabDict.classList.add("active");
+            if (bankViewDict) bankViewDict.style.display = "block";
+            loadBankEntities();
+        } else if (tabName === "web") {
+            if (bankTabWeb) bankTabWeb.classList.add("active");
+            if (bankViewWeb) bankViewWeb.style.display = "block";
+        } else if (tabName === "tester") {
+            if (bankTabTester) bankTabTester.classList.add("active");
+            if (bankViewTester) bankViewTester.style.display = "block";
+        }
+    }
+
+    if (bankTabDict) bankTabDict.addEventListener("click", () => switchBankTab("dict"));
+    if (bankTabWeb) bankTabWeb.addEventListener("click", () => switchBankTab("web"));
+    if (bankTabTester) bankTabTester.addEventListener("click", () => switchBankTab("tester"));
+
+    // Carga de entidades del diccionario
+    async function loadBankEntities() {
+        if (!bankEntitiesList) return;
+        const query = bankFilterInput ? bankFilterInput.value.trim() : "";
+        const type = bankFilterType ? bankFilterType.value : "";
+        
+        let url = `/api/search_bank/entities?limit=100`;
+        if (query) url += `&query=${encodeURIComponent(query)}`;
+        if (type) url += `&entity_type=${encodeURIComponent(type)}`;
+
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            if (!data.success || !data.entities || data.entities.length === 0) {
+                bankEntitiesList.innerHTML = `<div style="color: var(--text-dim); text-align: center; padding: 20px;">No se encontraron entidades.</div>`;
+                return;
+            }
+
+            bankEntitiesList.innerHTML = data.entities.map(e => `
+                <div style="background: rgba(30, 41, 59, 0.7); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 4px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: 700; color: #38bdf8; font-size: 14px;">${e.canonical_name}</span>
+                        <span style="font-size: 11px; background: rgba(99, 102, 241, 0.2); color: #a5b4fc; padding: 2px 8px; border-radius: 4px; font-weight: 600;">${e.publisher || 'Marvel'} • ${e.entity_type}</span>
+                    </div>
+                    <div style="font-size: 12px; color: #cbd5e1;">
+                        <strong style="color: #94a3b8;">Alias:</strong> ${e.aliases.join(", ")}
+                    </div>
+                    ${e.description ? `<div style="font-size: 11px; color: #64748b;">${e.description}</div>` : ''}
+                </div>
+            `).join("");
+        } catch (e) {
+            bankEntitiesList.innerHTML = `<div style="color: #f87171; padding: 10px;">Error cargando diccionario: ${e.message}</div>`;
+        }
+    }
+
+    if (bankFilterInput) bankFilterInput.addEventListener("input", loadBankEntities);
+    if (bankFilterType) bankFilterType.addEventListener("change", loadBankEntities);
+
+    // Búsqueda Web de Alias
+    if (btnBankWebSearch && bankWebQueryInput) {
+        btnBankWebSearch.addEventListener("click", async () => {
+            const q = bankWebQueryInput.value.trim();
+            if (!q) return;
+            btnBankWebSearch.disabled = true;
+            btnBankWebSearch.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Buscando...`;
+            bankWebResult.innerText = "Consultando Wikipedia ES/EN y bases abiertas...";
+
+            try {
+                const res = await fetch("/api/search_bank/web_lookup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ query: q })
+                });
+                const data = await res.json();
+                if (data.success && data.result && data.result.found) {
+                    const r = data.result;
+                    bankWebResult.innerText = `✅ ¡Entidad Detectada en la Web!\n\n` +
+                        `• Canónico Principal: ${r.canonical_name}\n` +
+                        `• Editorial: ${r.publisher}\n` +
+                        `• Alias Descubiertos:\n  - ${r.aliases.join("\n  - ")}\n\n` +
+                        `📖 Resumen:\n${r.summary || 'N/A'}\n\n` +
+                        `🔗 Enlace: ${r.source_url || 'N/A'}\n\n` +
+                        `💡 Registrado automáticamente en el Banco de Búsqueda local.`;
+                } else {
+                    bankWebResult.innerText = `❌ No se encontraron alias web para '${q}'.`;
+                }
+            } catch (e) {
+                bankWebResult.innerText = `⚠️ Error en la búsqueda web: ${e.message}`;
+            } finally {
+                btnBankWebSearch.disabled = false;
+                btnBankWebSearch.innerHTML = `<i class="fa-solid fa-magnifying-glass"></i> Buscar Online`;
+            }
+        });
+    }
+
+    // Probador de Expansiones
+    if (bankTestInput && bankTestResult) {
+        bankTestInput.addEventListener("input", async () => {
+            const q = bankTestInput.value.trim();
+            if (!q) {
+                bankTestResult.innerText = "Escribe una consulta para probar las expansiones automáticas.";
+                return;
+            }
+            try {
+                const res = await fetch("/api/search_bank/expand", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ query: q })
+                });
+                const data = await res.json();
+                if (data.success && data.result) {
+                    const r = data.result;
+                    bankTestResult.innerText = `Consulta: "${r.original_query}"\n` +
+                        `Mejor Canónico: "${r.best_canonical_query}"\n\n` +
+                        `Variantes para Motores (CRG / Discord):\n` +
+                        r.expanded_queries.map((v, i) => `  [${i+1}] ${v}`).join("\n");
+                }
+            } catch (e) {
+                bankTestResult.innerText = `Error: ${e.message}`;
+            }
+        });
+    }
 });

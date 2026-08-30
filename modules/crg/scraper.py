@@ -27,23 +27,32 @@ class CRGScraper:
             self.browser_mgr.close()
 
     def _execute_forum_search(self, page: Page, term: str) -> List[CRGSearchResult]:
-        """Ejecuta una búsqueda directa en el formulario sForm del foro."""
+        """Ejecuta una búsqueda directa en el formulario sForm del foro con soporte para flood control."""
         try:
             page.goto(settings.SEARCH_URL, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
-
-            # Auto-click en avisos legales o popups si aparecen
             BrowserManager.handle_disclaimers_and_popups(page)
 
-            # Verificar si se requiere re-autenticar
-            if not SessionManager.is_authenticated(page):
-                logger.warning("Sesión inválida al buscar. Reintentando login...")
-                if SessionManager.login(self.browser_mgr):
-                    page.goto(settings.SEARCH_URL, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
-                    BrowserManager.handle_disclaimers_and_popups(page)
-                else:
-                    return []
+            # Detectar si la página inicial de búsqueda muestra flood control
+            initial_content = page.content().lower()
+            if any(fl in initial_content for fl in ["flood control", "segundos antes de realizar", "esperes"]):
+                logger.info("Detectado flood control en CRG. Esperando 10 segundos antes de buscar...")
+                page.wait_for_timeout(10000)
+                page.goto(settings.SEARCH_URL, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
+                BrowserManager.handle_disclaimers_and_popups(page)
 
             search_input = page.locator("form[name='sForm'] input#keywords, input#keywords").first
+            
+            # Solo si no se encuentra el formulario de búsqueda verificar si se necesita re-login
+            if search_input.count() == 0:
+                if "act=Login" in page.url or "no tienes permiso" in page.content().lower():
+                    logger.warning("Sesión expirada detectada. Reautenticando en CRG...")
+                    if SessionManager.login(self.browser_mgr):
+                        page.goto(settings.SEARCH_URL, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
+                        BrowserManager.handle_disclaimers_and_popups(page)
+                        search_input = page.locator("form[name='sForm'] input#keywords, input#keywords").first
+                    else:
+                        return []
+
             if search_input.count() == 0:
                 return []
 
@@ -63,6 +72,25 @@ class CRGScraper:
             BrowserManager.handle_disclaimers_and_popups(page)
             page.wait_for_timeout(300)
             html_content = page.content()
+
+            # Verificar si la página de resultados fue bloqueada por flood control
+            if any(fl in html_content.lower() for fl in ["flood control", "segundos antes de realizar", "esperes"]):
+                logger.info("Aviso de espera por flood control recibido. Reintentando tras 10 segundos...")
+                page.wait_for_timeout(10000)
+                page.goto(settings.SEARCH_URL, wait_until="domcontentloaded", timeout=settings.TIMEOUT)
+                BrowserManager.handle_disclaimers_and_popups(page)
+                search_input = page.locator("form[name='sForm'] input#keywords, input#keywords").first
+                if search_input.count() > 0:
+                    search_input.fill(term)
+                    submit_btn = page.locator("form[name='sForm'] input[type='submit'], input[type='submit'][value*='Buscar']").first
+                    with page.expect_navigation(wait_until="domcontentloaded", timeout=settings.TIMEOUT):
+                        if submit_btn.count() > 0:
+                            submit_btn.click()
+                        else:
+                            search_input.press("Enter")
+                    page.wait_for_timeout(300)
+                    html_content = page.content()
+
             return CRGParser.parse_search_results(html_content, term)
         except Exception as e:
             logger.debug(f"Error buscando término '{term}': {e}")
@@ -71,8 +99,8 @@ class CRGScraper:
     def search(self, query: str, max_results: int = 10) -> List[CRGSearchResult]:
         """
         Realiza una búsqueda silenciosa en el foro de CRG.
-        Si la búsqueda exacta no produce resultados (por ejemplo debido a typos),
-        aplica descomposición de términos y fuzzy matching para encontrar los cómics correctos.
+        Si la búsqueda exacta no produce resultados (por ejemplo debido a typos o alias como Lobezno/Wolverine),
+        aplica expansión con Banco de Búsqueda y fuzzy matching.
         """
         clean_query = query.strip()
         logger.info(f"Buscando cómics en CRG para: [bold yellow]'{clean_query}'[/bold yellow]...")
@@ -87,10 +115,32 @@ class CRGScraper:
             # Manejar cualquier aviso inicial si estamos en la portada
             BrowserManager.handle_disclaimers_and_popups(page)
 
-            # 2. Intento 1: Búsqueda directa del término completo
+            # 2. Intento 1: Búsqueda directa del término exacto del usuario
             results = self._execute_forum_search(page, clean_query)
 
-            # 3. Intento 2 (Fallback inteligente para typos):
+            # 3. Intento 2 (Fallback inteligente con Banco de Búsqueda / Alias solo si no hay resultados):
+            if not results:
+                try:
+                    from modules.search_bank.alias_bank import search_bank
+                    expansion = search_bank.expand_query(clean_query)
+                    alt_queries = [q for q in expansion.expanded_queries if q.lower() != clean_query.lower()]
+                    if alt_queries:
+                        logger.info(f"Probando variantes del Banco de Búsqueda: {alt_queries[:2]}...")
+                        all_candidates: Dict[str, CRGSearchResult] = {}
+                        for alt_query in alt_queries[:2]:
+                            page.wait_for_timeout(1000)
+                            alt_results = self._execute_forum_search(page, alt_query)
+                            for res in alt_results:
+                                res.match_score = calculate_similarity(clean_query, res.title)
+                                if res.topic_url not in all_candidates or res.match_score > all_candidates[res.topic_url].match_score:
+                                    all_candidates[res.topic_url] = res
+                            if any(c.match_score >= 85.0 for c in all_candidates.values()):
+                                break
+                        results = sorted(all_candidates.values(), key=lambda r: r.match_score, reverse=True)
+                except Exception as ex:
+                    logger.debug(f"Error en expansión de alias CRG: {ex}")
+
+            # 4. Intento 3 (Fallback para typos y descomposición de palabras solo si sigue sin resultados):
             if not results:
                 words = [w for w in clean_query.split() if len(w) >= 3]
                 if len(words) > 1:
@@ -108,7 +158,8 @@ class CRGScraper:
 
                     all_candidates: Dict[str, CRGSearchResult] = {}
 
-                    for sub_term in sub_queries:
+                    for sub_term in sub_queries[:3]:
+                        page.wait_for_timeout(1000)
                         sub_results = self._execute_forum_search(page, sub_term)
                         for res in sub_results:
                             res.match_score = calculate_similarity(clean_query, res.title)

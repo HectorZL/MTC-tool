@@ -392,3 +392,80 @@ async def api_save_discord_auth(req: DiscordAuthSaveRequest):
     settings.DISCORD_PASSWORD = req.password
     return {"success": True, "message": "Credenciales de Discord actualizadas"}
 
+# --- Banco de Búsqueda & Diccionario de Cómics ---
+from modules.search_bank.alias_bank import search_bank
+from modules.search_bank.web_lookup import web_lookup
+from modules.search_bank.models import ComicEntity
+
+class SearchBankExpandRequest(BaseModel):
+    query: str
+
+class SearchBankWebLookupRequest(BaseModel):
+    query: str
+
+class CustomAliasRequest(BaseModel):
+    canonical_name: str
+    alias: str
+    entity_type: Optional[str] = "character"
+    publisher: Optional[str] = "Marvel"
+    description: Optional[str] = ""
+
+class CustomAliasDeleteRequest(BaseModel):
+    canonical_name: str
+    alias: str
+
+@app.get("/api/search_bank/entities")
+def api_get_search_bank_entities(query: Optional[str] = None, entity_type: Optional[str] = None, limit: int = 50):
+    """Devuelve las entidades y alias registrados en el banco de búsqueda."""
+    if query:
+        entities = search_bank.search_entities(query, limit=limit)
+    else:
+        entities = search_bank.get_all_entities(entity_type=entity_type)[:limit]
+    return {
+        "success": True,
+        "total": len(entities),
+        "entities": [e.model_dump() for e in entities]
+    }
+
+@app.post("/api/search_bank/expand")
+def api_expand_search_bank_query(req: SearchBankExpandRequest):
+    """Expande una consulta con alias y traducciones en español e inglés."""
+    q = req.query.strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="La consulta no puede estar vacía.")
+    res = search_bank.expand_query(q)
+    return {
+        "success": True,
+        "result": res.model_dump()
+    }
+
+@app.post("/api/search_bank/web_lookup")
+def api_web_lookup_alias(req: SearchBankWebLookupRequest):
+    """Busca en la web (Wikipedia ES/EN) alias y traducciones de un personaje o evento."""
+    q = req.query.strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="El término de búsqueda no puede estar vacío.")
+    res = web_lookup.search_online(q)
+    return {
+        "success": True,
+        "result": res.model_dump()
+    }
+
+@app.post("/api/search_bank/custom")
+def api_add_custom_alias(req: CustomAliasRequest):
+    """Guarda un nuevo alias personalizado."""
+    success = search_bank.add_custom_alias(
+        canonical_name=req.canonical_name,
+        alias=req.alias,
+        entity_type=req.entity_type or "character",
+        publisher=req.publisher or "Marvel",
+        description=req.description or ""
+    )
+    return {"success": success, "message": f"Alias '{req.alias}' guardado para '{req.canonical_name}'"}
+
+@app.post("/api/search_bank/custom/delete")
+def api_delete_custom_alias(req: CustomAliasDeleteRequest):
+    """Elimina un alias personalizado guardado."""
+    success = search_bank.remove_custom_alias(req.canonical_name, req.alias)
+    return {"success": success, "message": f"Alias '{req.alias}' eliminado"}
+

@@ -4,6 +4,7 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules, collect_dat
 datas = [
     ('config', 'config'),
     ('ui', 'ui'),
+    ('modules/search_bank/data', 'modules/search_bank/data'),
 ]
 
 binaries = []
@@ -18,6 +19,7 @@ hiddenimports = [
     'uvicorn',
     'jinja2',
     'bs4',
+    'rapidfuzz',
     'core',
     'utils',
     'modules',
@@ -35,6 +37,11 @@ hiddenimports = [
     'modules.emule.installer',
     'modules.comparator',
     'modules.comparator.comparator',
+    'modules.search_bank',
+    'modules.search_bank.alias_bank',
+    'modules.search_bank.web_lookup',
+    'modules.search_bank.models',
+    'ui.qt_search_bank_window',
 ]
 
 # Recolectar datos y módulos de paquetes críticos
@@ -76,7 +83,7 @@ exe = EXE(
     upx=True,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=True,
+    console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
