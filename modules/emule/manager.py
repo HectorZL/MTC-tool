@@ -245,19 +245,7 @@ class EMuleManager:
         self.ensure_daemon_running()
 
         sent_count = 0
-        raw_clean_links = [vl[0] for vl in valid_links]
-
-        # 1. Copiar al Portapapeles de Windows (eMule tiene WatchClipboard4ED2kFilelinks=1)
-        try:
-            from PyQt6.QtWidgets import QApplication
-            from PyQt6.QtGui import QClipboard
-            clipboard = QApplication.clipboard()
-            if clipboard:
-                clipboard.setText("\r\n".join(raw_clean_links))
-        except Exception:
-            pass
-
-        # 2. Inyección mediante Windows Shell / Subprocess
+        # Inyección directa y silenciosa a eMule mediante argumentos de proceso
         for clean_link, raw_name, fsize, fhash in valid_links:
             try:
                 # Registrar en tracking de inmediato para que aparezca en la interfaz
@@ -272,22 +260,14 @@ class EMuleManager:
                     "status": "Inyectado (Buscando fuentes)"
                 }
 
-                if os.name == "nt":
-                    try:
-                        os.startfile(clean_link)
-                    except Exception:
-                        subprocess.Popen(
-                            [self.emule_exe_path, clean_link],
-                            cwd=str(self.emule_dir)
-                        )
-                else:
-                    subprocess.Popen(
-                        [self.emule_exe_path, clean_link],
-                        cwd=str(self.emule_dir)
-                    )
+                # eMule recibe el enlace por línea de comandos y lo agrega silenciosamente a la cola
+                subprocess.Popen(
+                    [self.emule_exe_path, clean_link],
+                    cwd=str(self.emule_dir)
+                )
                 
                 sent_count += 1
-                time.sleep(0.1)
+                time.sleep(0.05)
             except Exception as e:
                 logger.error(f"Error inyectando enlace '{clean_link}': {e}")
 
